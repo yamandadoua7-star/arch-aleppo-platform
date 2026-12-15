@@ -1,0 +1,290 @@
+import {
+  addAudit, cleanText, hashSecret, hasPerm, isValidHttpUrl, jsonRes,
+  normalizeCode, requireSession, sbFetch, verifySecret
+} from './_lib/security.js';
+
+function sanitizeCatalog(payload) {
+  if (!payload || typeof payload !== 'object' || !Array.isArray(payload.programs)) {
+    throw new Error('بنية البيانات غير صالحة');
+  }
+  const programs = payload.programs.slice(0, 100).map(p => ({
+    id: cleanText(p.id, 64),
+    name: cleanText(p.name, 120),
+    subtitle: cleanText(p.subtitle, 220),
+    cover: isValidHttpUrl(p.cover) ? p.cover.trim() : 'banner_3dsmax.jpg',
+    keywords: cleanText(p.keywords, 300),
+    roadmap: {
+      steps: Array.isArray(p.roadmap && p.roadmap.steps)
+        ? p.roadmap.steps.slice(0, 30).map(s => ({ label: cleanText(s.label, 80), text: cleanText(s.text, 800) }))
+        : [],
+      note: cleanText(p.roadmap && p.roadmap.note, 600)
+    }
+  }));
+
+  const courses = (Array.isArray(payload.courses) ? payload.courses : []).slice(0, 500).map(c => ({
+    id: cleanText(c.id, 64),
+    title: cleanText(c.title, 180),
+    track: cleanText(c.track, 64),
+    trackName: cleanText(c.trackName, 120),
+    desc: cleanText(c.desc, 600),
+    url: isValidHttpUrl(c.url) ? c.url.trim() : '',
+    lang: cleanText(c.lang, 30) || 'عربي',
+    level: cleanText(c.level, 30) || 'مبتدئ',
+    imgKey: isValidHttpUrl(c.imgKey) ? c.imgKey.trim() : 'banner_3dsmax.jpg',
+    embedType: ['playlist', 'channel', 'external'].includes(c.embedType) ? c.embedType : 'external',
+    playlistId: cleanText(c.playlistId, 120),
+    channelHandle: cleanText(c.channelHandle, 120),
+    extraLink: c.extraLink && isValidHttpUrl(c.extraLink.url)
+      ? { label: cleanText(c.extraLink.label, 80) || 'رابط إضافي', url: c.extraLink.url.trim() }
+      : null,
+    sections: Array.isArray(c.sections) ? c.sections.slice(0, 50) : []
+  }));
+
+  const ai_tools = (Array.isArray(payload.ai_tools) ? payload.ai_tools : []).slice(0, 200).map(t => ({
+    id: cleanText(t.id, 64),
+    title: cleanText(t.title, 120),
+    category: cleanText(t.category, 80),
+    pricing: cleanText(t.pricing, 60),
+    url: isValidHttpUrl(t.url) ? t.url.trim() : '',
+    desc: cleanText(t.desc, 400)
+  }));
+
+  const channels = (Array.isArray(payload.channels) ? payload.channels : []).slice(0, 200).map(ch => ({
+    id: cleanText(ch.id, 64),
+    title: cleanText(ch.title, 120),
+    type: cleanText(ch.type, 80),
+    url: isValidHttpUrl(ch.url) ? ch.url.trim() : '',
+    desc: cleanText(ch.desc, 400)
+  }));
+
+  const custom_sections = (Array.isArray(payload.custom_sections) ? payload.custom_sections : []).slice(0, 30).map(s => ({
+    id: cleanText(s.id, 64),
+    title: cleanText(s.title, 120),
+    shortTitle: cleanText(s.shortTitle, 40),
+    icon: cleanText(s.icon, 30) || 'layers',
+    subtitle: cleanText(s.subtitle, 240),
+    hidden: Boolean(s.hidden),
+    items: (Array.isArray(s.items) ? s.items : []).slice(0, 200).map(it => ({
+      id: cleanText(it.id, 64),
+      title: cleanText(it.title, 120),
+      category: cleanText(it.category, 80),
+      badge: cleanText(it.badge, 60),
+      url: isValidHttpUrl(it.url) ? it.url.trim() : '',
+      desc: cleanText(it.desc, 500)
+    }))
+  }));
+
+  return {
+    programs,
+    courses,
+    ai_tools,
+    channels,
+    custom_sections,
+    announcement: cleanText(payload.announcement, 500),
+    suggestions: []
+  };
+}
+
+// GET /api/admin — fetch full admin dashboard state according to live RBAC permissions
+export async function onRequestGet({ request, env }) {
+  const { user, error } = await requireSession(request, env);
+  if (error) return error;
+
+  try {
+    const out = { user };
+
+    const stateRows = await sbFetch(env, 'platform_state?id=eq.main&select=payload,updated_at');
+    out.catalog = (Array.isArray(stateRows) && stateRows[0] && stateRows[0].payload && Array.isArray(stateRows[0].payload.programs))
+      ? stateRows[0].payload : null;
+
+    if (hasPerm(user, 'view_analytics')) {
+      const [dailyRows, counterRows, auditRows] = await Promise.all([
+        sbFetch(env, 'analytics_daily?select=day,visits&order=day.desc&limit=60'),
+        sbFetch(env, 'analytics_counters?select=kind,item_key,count&order=count.desc&limit=200'),
+        sbFetch(env, 'audit_logs?select=actor,role,action,target,created_at&order=id.desc&limit=30')
+      ]);
+
+      const dailyVisits = {};
+      let totalVisits = 0;
+      for (const r of (dailyRows || [])) {
+        dailyVisits[r.day] = r.visits;
+        totalVisits += Number(r.visits || 0);
+      }
+      const courseViews = {}, programViews = {}, itemClicks = {}, searches = {};
+      for (const c of (counterRows || [])) {
+        if (c.kind === 'course') courseViews[c.item_key] = c.count;
+        else if (c.kind === 'program') programViews[c.item_key] = c.count;
+        else if (c.kind === 'click') itemClicks[c.item_key] = c.count;
+        else if (c.kind === 'search') searches[c.item_key] = c.count;
+      }
+      out.analytics = { totalVisits, dailyVisits, courseViews, programViews, itemClicks, searches };
+      out.audits = (auditRows || []).map(a => ({
+        actor: a.actor, role: a.role, action: a.action, target: a.target,
+        time: new Date(a.created_at).toLocaleString('ar-SY', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      }));
+    }
+
+    if (hasPerm(user, 'manage_announcements')) {
+      const sugRows = await sbFetch(env, 'suggestions?select=id,title,url,note,created_at&order=id.desc&limit=100');
+      out.suggestions = sugRows || [];
+    }
+
+    if (user.role === 'owner') {
+      const teamRows = await sbFetch(env, 'admin_users?role=eq.admin&select=id,name,code_hint,perms,disabled,created_at&order=created_at.desc');
+      out.admins = teamRows || [];
+    }
+
+    return jsonRes(out, 200);
+  } catch (err) {
+    return jsonRes({ error: 'تعذر تحميل بيانات الإدارة' }, 500);
+  }
+}
+
+// POST /api/admin — RBAC-enforced administrative mutations
+export async function onRequestPost({ request, env }) {
+  const { user, error } = await requireSession(request, env);
+  if (error) return error;
+
+  let body;
+  try { body = await request.json(); } catch { return jsonRes({ error: 'طلب غير صالح' }, 400); }
+  const action = cleanText(body && body.action, 40);
+
+  try {
+    // 1. Save catalog (requires matching permission)
+    if (action === 'save_catalog') {
+      const scope = cleanText(body.scope, 40);
+      const needed = {
+        programs: 'manage_programs',
+        courses_add: 'add_courses',
+        courses_del: 'delete_courses',
+        sections: 'manage_sections',
+        ai_channels: 'manage_ai_channels',
+        announcements: 'manage_announcements',
+        backup: 'owner_only'
+      }[scope] || 'owner_only';
+
+      if (needed === 'owner_only' ? user.role !== 'owner' : !hasPerm(user, needed)) {
+        return jsonRes({ error: 'لا تملك صلاحية تنفيذ هذا الإجراء' }, 403);
+      }
+
+      const cleanPayload = sanitizeCatalog(body.payload);
+      await sbFetch(env, 'platform_state', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates' },
+        body: { id: 'main', payload: cleanPayload, updated_at: new Date().toISOString(), updated_by: user.name }
+      });
+      if (body.auditAction) await addAudit(env, user, body.auditAction, body.auditTarget || '');
+      return jsonRes({ ok: true, catalog: cleanPayload }, 200);
+    }
+
+    // 2. Delete student suggestion
+    if (action === 'delete_suggestion') {
+      if (!hasPerm(user, 'manage_announcements')) return jsonRes({ error: 'غير مصرح' }, 403);
+      const id = Number(body.id);
+      if (!Number.isInteger(id)) return jsonRes({ error: 'معرّف غير صالح' }, 400);
+      await sbFetch(env, `suggestions?id=eq.${id}`, { method: 'DELETE' });
+      await addAudit(env, user, 'حذف اقتراح', `#${id}`);
+      return jsonRes({ ok: true }, 200);
+    }
+
+    // 3. Reset analytics (Owner only)
+    if (action === 'reset_analytics') {
+      if (user.role !== 'owner') return jsonRes({ error: 'هذا الإجراء للمالك فقط' }, 403);
+      await Promise.all([
+        sbFetch(env, 'analytics_daily?visits=gte.0', { method: 'DELETE' }),
+        sbFetch(env, 'analytics_counters?count=gte.0', { method: 'DELETE' })
+      ]);
+      await addAudit(env, user, 'تصفير الإحصائيات', 'الكل');
+      return jsonRes({ ok: true }, 200);
+    }
+
+    // 4. Create or update Admin (Owner only)
+    if (action === 'save_admin') {
+      if (user.role !== 'owner') return jsonRes({ error: 'هذا الإجراء للمالك فقط' }, 403);
+      const name = cleanText(body.name, 80);
+      const rawCode = normalizeCode(body.code || '', true);
+      const perms = body.perms && typeof body.perms === 'object' ? body.perms : {};
+      const editId = cleanText(body.id, 64);
+
+      if (!name) return jsonRes({ error: 'يرجى إدخال اسم المشرف' }, 400);
+      if (!editId && rawCode.length < 4) return jsonRes({ error: 'كود الدخول يجب أن يكون 4 أحرف على الأقل' }, 400);
+
+      if (editId) {
+        const patch = { name, perms, updated_at: new Date().toISOString() };
+        if (rawCode && rawCode.length >= 4) {
+          const { hash, salt } = await hashSecret(rawCode);
+          patch.code_hash = hash;
+          patch.code_salt = salt;
+          patch.code_hint = rawCode.slice(0, 3) + '•••' + rawCode.slice(-2);
+        }
+        await sbFetch(env, `admin_users?id=eq.${encodeURIComponent(editId)}&role=eq.admin`, { method: 'PATCH', body: patch });
+        await addAudit(env, user, 'تعديل مشرف', name);
+      } else {
+        const { hash, salt } = await hashSecret(rawCode);
+        const hint = rawCode.length > 5 ? rawCode.slice(0, 3) + '•••' + rawCode.slice(-2) : '••••';
+        await sbFetch(env, 'admin_users', {
+          method: 'POST',
+          body: {
+            id: 'adm_' + Date.now().toString(36),
+            role: 'admin',
+            name,
+            code_hint: hint,
+            code_hash: hash,
+            code_salt: salt,
+            perms,
+            disabled: false
+          }
+        });
+        await addAudit(env, user, 'إضافة مشرف جديد', name);
+      }
+      return jsonRes({ ok: true }, 200);
+    }
+
+    // 5. Toggle Admin Disabled Status (Owner only)
+    if (action === 'toggle_admin') {
+      if (user.role !== 'owner') return jsonRes({ error: 'هذا الإجراء للمالك فقط' }, 403);
+      const id = cleanText(body.id, 64);
+      const disabled = Boolean(body.disabled);
+      await sbFetch(env, `admin_users?id=eq.${encodeURIComponent(id)}&role=eq.admin`, {
+        method: 'PATCH',
+        body: { disabled, updated_at: new Date().toISOString() }
+      });
+      await addAudit(env, user, disabled ? 'إيقاف مشرف' : 'تفعيل مشرف', id);
+      return jsonRes({ ok: true }, 200);
+    }
+
+    // 6. Delete Admin (Owner only)
+    if (action === 'delete_admin') {
+      if (user.role !== 'owner') return jsonRes({ error: 'هذا الإجراء للمالك فقط' }, 403);
+      const id = cleanText(body.id, 64);
+      await sbFetch(env, `admin_users?id=eq.${encodeURIComponent(id)}&role=eq.admin`, { method: 'DELETE' });
+      await addAudit(env, user, 'حذف مشرف', id);
+      return jsonRes({ ok: true }, 200);
+    }
+
+    // 7. Change Owner Password (Owner only)
+    if (action === 'change_owner_password') {
+      if (user.role !== 'owner') return jsonRes({ error: 'هذا الإجراء للمالك فقط' }, 403);
+      const oldP = normalizeCode(body.oldPass || '', false);
+      const newP = normalizeCode(body.newPass || '', false);
+      if (newP.length < 6) return jsonRes({ error: 'كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل' }, 400);
+
+      const rows = await sbFetch(env, 'admin_users?id=eq.owner&select=code_hash,code_salt');
+      const owner = Array.isArray(rows) ? rows[0] : null;
+      if (!owner || !(await verifySecret(oldP, owner.code_hash, owner.code_salt))) {
+        return jsonRes({ error: 'كلمة المرور الحالية غير صحيحة' }, 401);
+      }
+      const { hash, salt } = await hashSecret(newP);
+      await sbFetch(env, 'admin_users?id=eq.owner', {
+        method: 'PATCH',
+        body: { code_hash: hash, code_salt: salt, updated_at: new Date().toISOString() }
+      });
+      await addAudit(env, user, 'تغيير رمز المالك', 'تم التحديث بأمان');
+      return jsonRes({ ok: true }, 200);
+    }
+
+    return jsonRes({ error: 'إجراء غير معروف' }, 400);
+  } catch (err) {
+    return jsonRes({ error: err.message || 'حدث خطأ أثناء التنفيذ' }, 500);
+  }
+}

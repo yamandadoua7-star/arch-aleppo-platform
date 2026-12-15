@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>لوحة التحكم — معمار</title>
+  <meta name="robots" content="noindex, nofollow, noarchive" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1061,6 +1062,30 @@
       .list-actions { justify-content: flex-start; }
       .hide-xs { display: none; }
     }
+  
+    .cloud-banner {
+      padding: 10px 14px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .cloud-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--positive);
+      margin-left: 6px;
+    }
+    .cloud-dot.warn { background: var(--warn); }
+
   </style>
 </head>
 <body>
@@ -1158,6 +1183,8 @@
   const AUTH_KEY = 'mimar_auth_v1';
   const AUDIT_KEY = 'mimar_audit_v1';
 
+  const DEFAULT_SEED = { programs: [], courses: [], ai_tools: [], channels: [], custom_sections: [], announcement: "", suggestions: [] };
+
   const PERM_LABELS = {
     add_courses: 'إضافة وتعديل الكورسات',
     delete_courses: 'حذف الكورسات',
@@ -1188,7 +1215,14 @@
     security: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
   };
 
+  let cloudMode = false;
   let session = null;
+  let catalogState = null;
+  let analyticsState = { totalVisits: 0, dailyVisits: {}, courseViews: {}, programViews: {}, itemClicks: {}, searches: {} };
+  let auditsState = [];
+  let suggestionsState = [];
+  let adminsState = [];
+
   let activeTab = 'analytics';
   let chartDays = 14;
   let selectedSectionId = null;
@@ -1198,6 +1232,13 @@
   let editingCourseId = null;
   let editingAdminId = null;
   let progStepsDraft = [];
+
+  function normalizeCode(raw, upper) {
+    let s = String(raw || '').trim()
+      .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+    return upper ? s.toUpperCase() : s;
+  }
 
   function syncThemeIcon() {
     const dark = document.documentElement.classList.contains('dark');
@@ -1228,7 +1269,7 @@
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(showToast._tid);
-    showToast._tid = setTimeout(() => t.classList.remove('show'), 2600);
+    showToast._tid = setTimeout(() => t.classList.remove('show'), 2800);
   }
 
   function esc(s) {
@@ -1243,40 +1284,58 @@
     return `${fmt(start)} – ${fmt(end)} ${end.getFullYear()}`;
   }
 
-  function loadAuth() {
+  // Local fallback storage helpers (used only if backend env vars aren't set yet)
+  function loadLocalAuth() {
     try {
       const raw = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
       if (raw && raw.ownerPass) return raw;
-    } catch (e) {}
-    const legacyPin = localStorage.getItem('arch_aleppo_v41_pin') || '2026';
-    const def = { ownerPass: legacyPin, admins: [] };
+    } catch {}
+    const def = { ownerPass: localStorage.getItem('arch_aleppo_v41_pin') || '2026', admins: [] };
     localStorage.setItem(AUTH_KEY, JSON.stringify(def));
     return def;
   }
-  function saveAuth(a) { localStorage.setItem(AUTH_KEY, JSON.stringify(a)); }
+  function saveLocalAuth(a) { localStorage.setItem(AUTH_KEY, JSON.stringify(a)); }
 
-  function loadData() {
+  function loadLocalCatalog() {
     try {
       const raw = JSON.parse(localStorage.getItem(DATA_KEY) || 'null');
-      if (raw && Array.isArray(raw.programs)) {
+      if (raw && Array.isArray(raw.programs) && raw.programs.length) {
         if (!Array.isArray(raw.custom_sections)) raw.custom_sections = [];
         if (!Array.isArray(raw.suggestions)) raw.suggestions = [];
         return raw;
       }
-    } catch (e) {}
-    return { programs: [], courses: [], ai_tools: [], channels: [], custom_sections: [], announcement: '', suggestions: [] };
-  }
-  function saveData(d) { localStorage.setItem(DATA_KEY, JSON.stringify(d)); }
-
-  function loadAnalytics() {
-    try {
-      const a = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || 'null');
-      if (a && typeof a === 'object') return a;
-    } catch (e) {}
-    return { totalVisits: 0, dailyVisits: {}, courseViews: {}, programViews: {}, itemClicks: {}, searches: {} };
+    } catch {}
+    return JSON.parse(JSON.stringify(DEFAULT_SEED));
   }
 
-  function logAudit(action, target) {
+  function getCatalog() {
+    if (!catalogState) catalogState = loadLocalCatalog();
+    return catalogState;
+  }
+
+  async function persistCatalog(newData, scope, auditAction, auditTarget) {
+    catalogState = newData;
+    localStorage.setItem(DATA_KEY, JSON.stringify(newData));
+    if (!cloudMode) {
+      logLocalAudit(auditAction, auditTarget);
+      return true;
+    }
+    const res = await apiPost('/api/admin', {
+      action: 'save_catalog',
+      scope,
+      payload: newData,
+      auditAction,
+      auditTarget
+    });
+    if (!res.ok) {
+      showToast(res.error || 'تعذر الحفظ على الخادم');
+      return false;
+    }
+    if (res.catalog) catalogState = res.catalog;
+    return true;
+  }
+
+  function logLocalAudit(action, target) {
     try {
       const logs = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]');
       logs.unshift({
@@ -1286,7 +1345,36 @@
         action, target
       });
       localStorage.setItem(AUDIT_KEY, JSON.stringify(logs.slice(0, 80)));
-    } catch (e) {}
+      auditsState = logs.slice(0, 12);
+    } catch {}
+  }
+
+  async function apiGet(url) {
+    try {
+      const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+      const data = await r.json().catch(() => ({}));
+      return { status: r.status, ok: r.ok, ...data };
+    } catch {
+      return { status: 0, ok: false, error: 'تعذر الاتصال بالخادم' };
+    }
+  }
+
+  async function apiPost(url, body, method = 'POST') {
+    try {
+      const r = await fetch(url, {
+        method,
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: body !== undefined ? JSON.stringify(body) : undefined
+      });
+      const data = await r.json().catch(() => ({}));
+      if (r.status === 401 && url !== '/api/auth') {
+        handleForceLogout('انتهت الجلسة، يرجى تسجيل الدخول مجدداً');
+      }
+      return { status: r.status, ok: r.ok, ...data };
+    } catch {
+      return { status: 0, ok: false, error: 'تعذر الاتصال بالخادم' };
+    }
   }
 
   function can(perm) {
@@ -1295,22 +1383,48 @@
     return !!(session.perms && session.perms[perm]);
   }
 
-  function attemptLogin() {
-    const code = document.getElementById('loginCode').value.trim();
-    const err = document.getElementById('loginErr');
-    err.textContent = '';
-    if (!code) { err.textContent = 'يرجى إدخال رمز الدخول'; return; }
+  function handleForceLogout(msg) {
+    session = null;
+    setDrawer(false);
+    document.getElementById('loginCode').value = '';
+    document.getElementById('adminShell').classList.remove('active');
+    document.getElementById('loginWrap').style.display = 'flex';
+    if (msg) document.getElementById('loginErr').textContent = msg;
+  }
 
-    const auth = loadAuth();
-    if (code === auth.ownerPass) {
-      session = { role: 'owner', id: 'owner', name: 'م. يمان دادوع', perms: {} };
-    } else {
-      const adm = (auth.admins || []).find(a => a.code === code);
-      if (!adm) { err.textContent = 'رمز الدخول غير صحيح'; return; }
-      if (adm.disabled) { err.textContent = 'هذا الحساب موقوف حالياً'; return; }
-      session = { role: 'admin', id: adm.id, name: adm.name, perms: adm.perms || {} };
+  async function refreshCloudState() {
+    if (!cloudMode) {
+      catalogState = loadLocalCatalog();
+      try { analyticsState = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || 'null') || analyticsState; } catch {}
+      try { auditsState = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]').slice(0, 12); } catch {}
+      suggestionsState = catalogState.suggestions || [];
+      adminsState = (loadLocalAuth().admins || []).map(a => ({ ...a, code_hint: a.code }));
+      return;
     }
 
+    const res = await apiGet('/api/admin');
+    if (!res.ok) return;
+    if (res.user) session = res.user;
+
+    if (res.catalog && Array.isArray(res.catalog.programs) && res.catalog.programs.length) {
+      catalogState = res.catalog;
+      localStorage.setItem(DATA_KEY, JSON.stringify(res.catalog));
+    } else {
+      // First-time seed into Supabase when Owner logs in
+      catalogState = loadLocalCatalog();
+      if (session && session.role === 'owner') {
+        await persistCatalog(catalogState, 'backup', 'تهيئة قاعدة البيانات', 'البيانات الأولية');
+      }
+    }
+
+    if (res.analytics) analyticsState = res.analytics;
+    if (Array.isArray(res.audits)) auditsState = res.audits;
+    if (Array.isArray(res.suggestions)) suggestionsState = res.suggestions;
+    if (Array.isArray(res.admins)) adminsState = res.admins;
+  }
+
+  async function enterShell(userObj) {
+    session = userObj;
     document.getElementById('loginWrap').style.display = 'none';
     document.getElementById('adminShell').classList.add('active');
     document.getElementById('currentActorName').textContent = session.name;
@@ -1324,19 +1438,71 @@
     else if (can('manage_ai_channels')) activeTab = 'ai_channels';
     else activeTab = 'announcements';
 
-    logAudit('تسجيل دخول', session.name);
+    await refreshCloudState();
     renderNav();
     renderView();
   }
 
+  // Auto-check backend status & active HttpOnly session on boot
+  async function bootAuth() {
+    const res = await apiGet('/api/auth');
+    if (res.configured) {
+      cloudMode = true;
+      if (res.authenticated && res.user) {
+        await enterShell(res.user);
+      }
+    } else {
+      cloudMode = false;
+    }
+  }
+  bootAuth();
+
+  async function attemptLogin() {
+    const raw = document.getElementById('loginCode').value;
+    const err = document.getElementById('loginErr');
+    const btn = document.getElementById('loginBtn');
+    err.textContent = '';
+    if (!raw.trim()) { err.textContent = 'يرجى إدخال رمز الدخول'; return; }
+
+    btn.disabled = true;
+    btn.textContent = 'جاري التحقق...';
+
+    try {
+      if (cloudMode) {
+        const res = await apiPost('/api/auth', { code: raw });
+        if (!res.ok) {
+          err.textContent = res.error || 'رمز الدخول غير صحيح';
+          return;
+        }
+        await enterShell(res.user);
+        return;
+      }
+
+      // Local fallback mode (before Cloudflare env vars are added)
+      const exact = normalizeCode(raw, false);
+      const upper = normalizeCode(raw, true);
+      const auth = loadLocalAuth();
+      if (exact === normalizeCode(auth.ownerPass, false) || upper === normalizeCode(auth.ownerPass, true)) {
+        await enterShell({ role: 'owner', id: 'owner', name: 'م. يمان دادوع', perms: {} });
+        logLocalAudit('تسجيل دخول محلي', 'م. يمان دادوع');
+      } else {
+        const adm = (auth.admins || []).find(a => normalizeCode(a.code, true) === upper);
+        if (!adm) { err.textContent = 'رمز الدخول غير صحيح'; return; }
+        if (adm.disabled) { err.textContent = 'هذا الحساب موقوف حالياً'; return; }
+        await enterShell({ role: 'admin', id: adm.id, name: adm.name, perms: adm.perms || {} });
+        logLocalAudit('تسجيل دخول محلي', adm.name);
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'دخول';
+    }
+  }
+
   document.getElementById('loginBtn').addEventListener('click', attemptLogin);
   document.getElementById('loginCode').addEventListener('keydown', e => { if (e.key === 'Enter') attemptLogin(); });
-  document.getElementById('logoutBtn').addEventListener('click', () => {
-    session = null;
-    setDrawer(false);
-    document.getElementById('loginCode').value = '';
-    document.getElementById('adminShell').classList.remove('active');
-    document.getElementById('loginWrap').style.display = 'flex';
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    if (cloudMode) await apiPost('/api/auth', undefined, 'DELETE');
+    handleForceLogout('');
   });
 
   function renderNav() {
@@ -1377,10 +1543,20 @@
     }));
   }
 
+  function cloudBannerHtml() {
+    if (cloudMode) return '';
+    return `
+      <div class="cloud-banner">
+        <div><span class="cloud-dot warn"></span><strong>الوضع المحلي نشط مؤقتاً:</strong> أضف متغيرات Supabase في Cloudflare Pages لتفعيل المزامنة السحابية الحية بين الهاتف واللابتوب.</div>
+      </div>
+    `;
+  }
+
   function renderView() {
     const el = document.getElementById('adminContent');
     const titleEl = document.getElementById('pageTitle');
     const subEl = document.getElementById('pageSub');
+    const d = getCatalog();
 
     if (activeTab === 'analytics') {
       titleEl.textContent = 'الإحصائيات';
@@ -1388,31 +1564,31 @@
       renderAnalytics(el);
     } else if (activeTab === 'programs') {
       titleEl.textContent = 'البرامج وخرائط التعلم';
-      subEl.textContent = `${loadData().programs.length} برامج`;
+      subEl.textContent = `${d.programs.length} برامج`;
       renderPrograms(el);
     } else if (activeTab === 'courses') {
       titleEl.textContent = 'الكورسات';
-      subEl.textContent = `${loadData().courses.length} كورس`;
+      subEl.textContent = `${d.courses.length} كورس`;
       renderCourses(el);
     } else if (activeTab === 'sections') {
       titleEl.textContent = 'الأقسام المخصّصة';
-      subEl.textContent = `${(loadData().custom_sections || []).length} أقسام`;
+      subEl.textContent = `${(d.custom_sections || []).length} أقسام`;
       renderCustomSections(el);
     } else if (activeTab === 'ai_channels') {
       titleEl.textContent = 'أدوات الذكاء والقنوات';
-      subEl.textContent = `${loadData().ai_tools.length + loadData().channels.length} عنصر`;
+      subEl.textContent = `${d.ai_tools.length + d.channels.length} عنصر`;
       renderAiChannels(el);
     } else if (activeTab === 'announcements') {
       titleEl.textContent = 'الإعلانات والاقتراحات';
-      subEl.textContent = `${(loadData().suggestions || []).length} اقتراح`;
+      subEl.textContent = `${suggestionsState.length} اقتراح`;
       renderAnnouncements(el);
     } else if (activeTab === 'team') {
       titleEl.textContent = 'المشرفون والصلاحيات';
-      subEl.textContent = `${(loadAuth().admins || []).length} مشرف`;
+      subEl.textContent = `${adminsState.length} مشرف`;
       renderTeam(el);
     } else if (activeTab === 'security') {
       titleEl.textContent = 'الأمان والنسخ الاحتياطي';
-      subEl.textContent = 'حساب المالك';
+      subEl.textContent = cloudMode ? 'مرتبط سحابياً' : 'وضع محلي';
       renderSecurity(el);
     }
   }
@@ -1470,8 +1646,7 @@
     `).join('');
 
     return {
-      coords,
-      W, H,
+      coords, W, H,
       svg: `
         <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" id="visitsSvg">
           ${gridLines}
@@ -1484,10 +1659,10 @@
     };
   }
 
-  // 1. ANALYTICS DASHBOARD (Zero gradients, zero colored icon boxes, strict hierarchy)
+  // 1. ANALYTICS
   function renderAnalytics(el) {
-    const data = loadData();
-    const an = loadAnalytics();
+    const data = getCatalog();
+    const an = analyticsState;
     const todayKey = new Date().toISOString().slice(0, 10);
     const todayVisits = (an.dailyVisits && an.dailyVisits[todayKey]) || 0;
     const courseViewsSum = Object.values(an.courseViews || {}).reduce((a, b) => a + b, 0);
@@ -1513,26 +1688,24 @@
 
     const last7Vals = points.slice(-7).map(p => p.val);
     const chartObj = buildLineChart(points);
-
     const breakdown = [
       { label: 'مشاهدات الكورسات', val: courseViewsSum },
       { label: 'تصفح البرامج', val: progViewsSum },
       { label: 'نقرات الأدوات والروابط', val: linkClicksSum },
       { label: 'عمليات البحث', val: searchesSum }
     ];
-
     const topCourses = Object.entries(an.courseViews || {})
       .sort((a, b) => b[1] - a[1]).slice(0, 5)
       .map(([cid, cnt]) => {
         const c = data.courses.find(x => x.id === cid);
-        return { name: c ? c.title : cid, track: c ? c.trackName : '', cnt };
+        return { name: c ? c.title : cid, cnt };
       });
     const maxCourseV = Math.max(1, ...topCourses.map(x => x.cnt));
-
     const topSearches = Object.entries(an.searches || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
-    const audits = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]').slice(0, 8);
+    const audits = auditsState.slice(0, 8);
 
     el.innerHTML = `
+      ${cloudBannerHtml()}
       <div class="kpi-hierarchy">
         <div class="hero-kpi">
           <div class="hero-kpi-top">
@@ -1564,30 +1737,21 @@
               <div class="sec-kpi-lbl">المحتوى التعليمي</div>
               <div class="sec-kpi-meta tnum">${data.programs.length} برامج · ${(data.custom_sections || []).length} أقسام مخصّصة</div>
             </div>
-            <div class="sec-kpi-right">
-              <div class="sec-kpi-val tnum">${data.courses.length}</div>
-            </div>
+            <div class="sec-kpi-right"><div class="sec-kpi-val tnum">${data.courses.length}</div></div>
           </div>
-
           <div class="sec-kpi">
             <div>
               <div class="sec-kpi-lbl">إجمالي التفاعلات</div>
               <div class="sec-kpi-meta tnum">${courseViewsSum} مشاهدة · ${linkClicksSum} نقرة</div>
             </div>
-            <div class="sec-kpi-right">
-              ${buildSparkline(last7Vals)}
-              <div class="sec-kpi-val tnum">${totalEngage}</div>
-            </div>
+            <div class="sec-kpi-right">${buildSparkline(last7Vals)}<div class="sec-kpi-val tnum">${totalEngage}</div></div>
           </div>
-
           <div class="sec-kpi">
             <div>
               <div class="sec-kpi-lbl">عمليات البحث</div>
               <div class="sec-kpi-meta tnum">${Object.keys(an.searches || {}).length} كلمة فريدة</div>
             </div>
-            <div class="sec-kpi-right">
-              <div class="sec-kpi-val tnum">${searchesSum}</div>
-            </div>
+            <div class="sec-kpi-right"><div class="sec-kpi-val tnum">${searchesSum}</div></div>
           </div>
         </div>
       </div>
@@ -1619,91 +1783,41 @@
           <div class="bar-list">
             ${breakdown.map(b => {
               const pct = totalEngage > 0 ? Math.round((b.val / totalEngage) * 100) : 0;
-              return `
-                <div>
-                  <div class="bar-row-head">
-                    <span class="bar-row-name">${b.label}</span>
-                    <span class="bar-row-val tnum">${b.val} (${pct}%)</span>
-                  </div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-                </div>
-              `;
+              return `<div><div class="bar-row-head"><span class="bar-row-name">${b.label}</span><span class="bar-row-val tnum">${b.val} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
             }).join('')}
           </div>
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <div class="card-title">أكثر الكورسات مشاهدة</div>
-            <div class="card-sub">الأعلى تفاعلاً</div>
-          </div>
-          ${topCourses.length ? `
-            <div class="bar-list">
-              ${topCourses.map(c => `
-                <div>
-                  <div class="bar-row-head">
-                    <span class="bar-row-name">${esc(c.name)}</span>
-                    <span class="bar-row-val tnum">${c.cnt}</span>
-                  </div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${Math.round((c.cnt / maxCourseV) * 100)}%"></div></div>
-                </div>
-              `).join('')}
-            </div>
-          ` : '<div class="empty-state">لا توجد مشاهدات مسجّلة للكورسات بعد.</div>'}
+          <div class="card-head"><div class="card-title">أكثر الكورسات مشاهدة</div><div class="card-sub">الأعلى تفاعلاً</div></div>
+          ${topCourses.length ? `<div class="bar-list">${topCourses.map(c => `<div><div class="bar-row-head"><span class="bar-row-name">${esc(c.name)}</span><span class="bar-row-val tnum">${c.cnt}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.round((c.cnt / maxCourseV) * 100)}%"></div></div></div>`).join('')}</div>` : '<div class="empty-state">لا توجد مشاهدات مسجّلة للكورسات بعد.</div>'}
         </div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <div>
-            <div class="card-title">سجل العمليات وكلمات البحث</div>
-            <div class="card-sub">آخر الأنشطة الإدارية في اللوحة</div>
-          </div>
-          <button class="btn btn-outline btn-sm" id="resetStatsBtn">تصفير الإحصائيات</button>
+          <div><div class="card-title">سجل العمليات وكلمات البحث</div><div class="card-sub">آخر الأنشطة الإدارية</div></div>
+          ${session.role === 'owner' ? '<button class="btn btn-outline btn-sm" id="resetStatsBtn">تصفير الإحصائيات</button>' : ''}
         </div>
-
-        ${topSearches.length ? `
-          <div class="search-chips">
-            ${topSearches.map(([q, cnt]) => `<span class="tag tnum">${esc(q)} · ${cnt}</span>`).join('')}
-          </div>
-        ` : ''}
-
+        ${topSearches.length ? `<div class="search-chips">${topSearches.map(([q, cnt]) => `<span class="tag tnum">${esc(q)} · ${cnt}</span>`).join('')}</div>` : ''}
         ${audits.length ? `
           <div class="table-wrap">
             <table class="data-table">
-              <thead>
-                <tr>
-                  <th>العملية</th>
-                  <th>العنصر</th>
-                  <th>المسؤول</th>
-                  <th>الوقت</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${audits.map(a => `
-                  <tr>
-                    <td style="font-weight:600;">${esc(a.action)}</td>
-                    <td style="color:var(--text-secondary);">${esc(a.target)}</td>
-                    <td><span class="tag">${esc(a.actor)}</span></td>
-                    <td class="tnum" style="color:var(--text-muted);white-space:nowrap;">${esc(a.time)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
+              <thead><tr><th>العملية</th><th>العنصر</th><th>المسؤول</th><th>الوقت</th></tr></thead>
+              <tbody>${audits.map(a => `<tr><td style="font-weight:600;">${esc(a.action)}</td><td style="color:var(--text-secondary);">${esc(a.target)}</td><td><span class="tag">${esc(a.actor)}</span></td><td class="tnum" style="color:var(--text-muted);white-space:nowrap;">${esc(a.time)}</td></tr>`).join('')}</tbody>
             </table>
           </div>
         ` : '<div class="empty-state">لا توجد عمليات مسجّلة بعد.</div>'}
       </div>
     `;
 
-    // Interactive floating chart tooltip
     const stage = document.getElementById('chartStage');
     const tip = document.getElementById('chartTooltip');
     const svg = document.getElementById('visitsSvg');
     if (stage && tip && svg) {
       svg.querySelectorAll('.chart-pt').forEach(g => {
         const showPt = () => {
-          const idx = parseInt(g.dataset.pt, 10);
-          const pt = chartObj.coords[idx];
+          const pt = chartObj.coords[parseInt(g.dataset.pt, 10)];
           if (!pt) return;
           const rect = svg.getBoundingClientRect();
           const px = (pt.x / chartObj.W) * rect.width;
@@ -1725,27 +1839,33 @@
     }));
 
     const rb = document.getElementById('resetStatsBtn');
-    if (rb) rb.addEventListener('click', () => {
+    if (rb) rb.addEventListener('click', async () => {
       if (!confirm('تصفير جميع إحصائيات الزيارات والتفاعل؟')) return;
-      localStorage.removeItem(ANALYTICS_KEY);
+      if (cloudMode) {
+        const r = await apiPost('/api/admin', { action: 'reset_analytics' });
+        if (!r.ok) { showToast(r.error || 'تعذر التصفير'); return; }
+        await refreshCloudState();
+      } else {
+        localStorage.removeItem(ANALYTICS_KEY);
+        analyticsState = { totalVisits: 0, dailyVisits: {}, courseViews: {}, programViews: {}, itemClicks: {}, searches: {} };
+      }
       showToast('تم تصفير الإحصائيات');
       renderView();
     });
   }
 
-  // 2. PROGRAMS & VISUAL ROADMAP BUILDER
+  // 2. PROGRAMS
   function renderPrograms(el) {
-    const data = loadData();
+    const data = getCatalog();
     const editObj = editingProgramId ? data.programs.find(p => p.id === editingProgramId) : null;
     if (progStepsDraft.length === 0) {
-      if (editObj && editObj.roadmap && Array.isArray(editObj.roadmap.steps) && editObj.roadmap.steps.length) {
-        progStepsDraft = editObj.roadmap.steps.map(s => ({ label: s.label || '', text: s.text || '' }));
-      } else {
-        progStepsDraft = [{ label: 'أولاً', text: '' }];
-      }
+      progStepsDraft = (editObj && editObj.roadmap && Array.isArray(editObj.roadmap.steps) && editObj.roadmap.steps.length)
+        ? editObj.roadmap.steps.map(s => ({ label: s.label || '', text: s.text || '' }))
+        : [{ label: 'أولاً', text: '' }];
     }
 
     el.innerHTML = `
+      ${cloudBannerHtml()}
       <div class="card">
         <div class="card-head">
           <div class="card-title">${editObj ? 'تعديل البرنامج: ' + esc(editObj.name) : 'إضافة برنامج معماري جديد'}</div>
@@ -1764,10 +1884,8 @@
             </label>
           </div>
         </div>
-
         <div class="form-stack">
           <div class="field"><label>كلمات البحث المفتاحية (عربي وإنجليزي)</label><input class="input" id="pKeywords" value="${esc(editObj ? editObj.keywords : '')}" placeholder="سكتش اب sketchup نمذجة..." /></div>
-
           <div class="field">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
               <label style="margin:0;">خطوات خريطة التعلم (لتضمين رابط: [[النص||https://...]])</label>
@@ -1783,38 +1901,17 @@
               `).join('')}
             </div>
           </div>
-
           <div class="field"><label>ملاحظة خريطة التعلم (اختياري)</label><textarea class="textarea" id="pNote">${esc(editObj && editObj.roadmap ? editObj.roadmap.note : '')}</textarea></div>
         </div>
-
-        <div class="form-footer">
-          <button class="btn btn-primary" id="saveProgBtn">${editObj ? 'حفظ التعديلات' : 'إضافة البرنامج'}</button>
-        </div>
+        <div class="form-footer"><button class="btn btn-primary" id="saveProgBtn">${editObj ? 'حفظ التعديلات' : 'إضافة البرنامج'}</button></div>
       </div>
 
       <div class="card">
-        <div class="card-head">
-          <div class="card-title">البرامج الحالية</div>
-          <span class="card-sub tnum">${data.programs.length} برامج</span>
-        </div>
+        <div class="card-head"><div class="card-title">البرامج الحالية</div><span class="card-sub tnum">${data.programs.length} برامج</span></div>
         <div class="list-stack">
           ${data.programs.map(p => {
             const cnt = data.courses.filter(c => c.track === p.id).length;
-            return `
-              <div class="list-row">
-                <div class="list-main">
-                  <div class="list-title-line">
-                    <span class="list-title">${esc(p.name)}</span>
-                    <span class="tag tnum">${cnt} كورسات</span>
-                  </div>
-                  <div class="list-meta">${esc(p.subtitle)}</div>
-                </div>
-                <div class="list-actions">
-                  <button class="btn btn-outline btn-sm" data-edit-prog="${esc(p.id)}">تعديل</button>
-                  <button class="btn btn-danger btn-sm" data-del-prog="${esc(p.id)}">حذف</button>
-                </div>
-              </div>
-            `;
+            return `<div class="list-row"><div class="list-main"><div class="list-title-line"><span class="list-title">${esc(p.name)}</span><span class="tag tnum">${cnt} كورسات</span></div><div class="list-meta">${esc(p.subtitle)}</div></div><div class="list-actions"><button class="btn btn-outline btn-sm" data-edit-prog="${esc(p.id)}">تعديل</button><button class="btn btn-danger btn-sm" data-del-prog="${esc(p.id)}">حذف</button></div></div>`;
           }).join('')}
         </div>
       </div>
@@ -1826,25 +1923,12 @@
         text: (el.querySelector(`[data-step-txt="${idx}"]`) || {}).value || ''
       }));
     }
-
-    document.getElementById('addStepRowBtn').addEventListener('click', () => {
-      syncDraftFromDom();
-      progStepsDraft.push({ label: 'الخطوة ' + (progStepsDraft.length + 1), text: '' });
-      renderView();
-    });
-
-    el.querySelectorAll('[data-del-step]').forEach(b => b.addEventListener('click', () => {
-      syncDraftFromDom();
-      const idx = parseInt(b.dataset.delStep, 10);
-      progStepsDraft.splice(idx, 1);
-      if (progStepsDraft.length === 0) progStepsDraft.push({ label: 'أولاً', text: '' });
-      renderView();
-    }));
+    document.getElementById('addStepRowBtn').addEventListener('click', () => { syncDraftFromDom(); progStepsDraft.push({ label: 'الخطوة ' + (progStepsDraft.length + 1), text: '' }); renderView(); });
+    el.querySelectorAll('[data-del-step]').forEach(b => b.addEventListener('click', () => { syncDraftFromDom(); progStepsDraft.splice(parseInt(b.dataset.delStep, 10), 1); if (!progStepsDraft.length) progStepsDraft.push({ label: 'أولاً', text: '' }); renderView(); }));
 
     let uploadedCover = null;
     document.getElementById('pCoverFile').addEventListener('change', e => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
+      const f = e.target.files && e.target.files[0]; if (!f) return;
       document.getElementById('pCoverFileName').textContent = f.name;
       const reader = new FileReader();
       reader.onload = () => {
@@ -1855,7 +1939,7 @@
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          uploadedCover = canvas.toDataURL('image/jpeg', 0.82);
+          uploadedCover = canvas.toDataURL('image/jpeg', 0.80);
           showToast('تم تجهيز صورة الغلاف');
         };
         img.src = reader.result;
@@ -1864,62 +1948,50 @@
     });
 
     if (document.getElementById('cancelEditProg')) {
-      document.getElementById('cancelEditProg').addEventListener('click', () => {
-        editingProgramId = null; progStepsDraft = []; renderView();
-      });
+      document.getElementById('cancelEditProg').addEventListener('click', () => { editingProgramId = null; progStepsDraft = []; renderView(); });
     }
 
-    document.getElementById('saveProgBtn').addEventListener('click', () => {
+    document.getElementById('saveProgBtn').addEventListener('click', async () => {
       syncDraftFromDom();
       const name = document.getElementById('pName').value.trim();
       if (!name) { showToast('يرجى كتابة اسم البرنامج'); return; }
+      const d = JSON.parse(JSON.stringify(getCatalog()));
       const subtitle = document.getElementById('pSub').value.trim() || 'مسار هندسي معماري';
       const cover = uploadedCover || document.getElementById('pCover').value.trim() || (editObj ? editObj.cover : 'banner_3dsmax.jpg');
       const keywords = document.getElementById('pKeywords').value.trim() || name;
       const steps = progStepsDraft.filter(s => s.text.trim().length > 0);
       const note = document.getElementById('pNote').value.trim();
 
-      const d = loadData();
       if (editObj) {
         const idx = d.programs.findIndex(x => x.id === editObj.id);
         if (idx >= 0) {
           d.programs[idx] = { ...d.programs[idx], name, subtitle, cover, keywords, roadmap: { steps, note } };
           d.courses.forEach(c => { if (c.track === editObj.id) c.trackName = name; });
         }
-        logAudit('تعديل برنامج', name);
-        showToast('تم تحديث البرنامج');
       } else {
         d.programs.push({ id: 'prog_' + Date.now().toString(36), name, subtitle, cover, keywords, roadmap: { steps, note } });
-        logAudit('إضافة برنامج', name);
-        showToast('تمت إضافة البرنامج');
       }
-      saveData(d);
-      editingProgramId = null; progStepsDraft = [];
-      renderView();
+      if (await persistCatalog(d, 'programs', editObj ? 'تعديل برنامج' : 'إضافة برنامج', name)) {
+        showToast(editObj ? 'تم تحديث البرنامج' : 'تمت إضافة البرنامج');
+        editingProgramId = null; progStepsDraft = []; renderView();
+      }
     });
 
-    el.querySelectorAll('[data-edit-prog]').forEach(b => b.addEventListener('click', () => {
-      editingProgramId = b.dataset.editProg; progStepsDraft = [];
-      renderView(); window.scrollTo({ top: 0, behavior: 'smooth' });
-    }));
-
-    el.querySelectorAll('[data-del-prog]').forEach(b => b.addEventListener('click', () => {
+    el.querySelectorAll('[data-edit-prog]').forEach(b => b.addEventListener('click', () => { editingProgramId = b.dataset.editProg; progStepsDraft = []; renderView(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+    el.querySelectorAll('[data-del-prog]').forEach(b => b.addEventListener('click', async () => {
       const pid = b.dataset.delProg;
-      const d = loadData();
+      const d = JSON.parse(JSON.stringify(getCatalog()));
       const p = d.programs.find(x => x.id === pid);
       if (!confirm('حذف برنامج "' + (p ? p.name : pid) + '" وجميع كورساته؟')) return;
       d.programs = d.programs.filter(x => x.id !== pid);
       d.courses = d.courses.filter(c => c.track !== pid);
-      saveData(d);
-      logAudit('حذف برنامج', p ? p.name : pid);
-      showToast('تم حذف البرنامج');
-      renderView();
+      if (await persistCatalog(d, 'programs', 'حذف برنامج', p ? p.name : pid)) { showToast('تم حذف البرنامج'); renderView(); }
     }));
   }
 
-  // 3. COURSES CRUD
+  // 3. COURSES
   function renderCourses(el) {
-    const data = loadData();
+    const data = getCatalog();
     const canAdd = can('add_courses');
     const canDel = can('delete_courses');
     const editObj = editingCourseId ? data.courses.find(c => c.id === editingCourseId) : null;
@@ -1930,6 +2002,7 @@
     });
 
     el.innerHTML = `
+      ${cloudBannerHtml()}
       ${canAdd ? `
       <div class="card">
         <div class="card-head">
@@ -1938,33 +2011,20 @@
         </div>
         <div class="form-grid">
           <div class="field"><label>عنوان الكورس</label><input class="input" id="cTitle" value="${esc(editObj ? editObj.title : '')}" /></div>
-          <div class="field">
-            <label>البرنامج التابع له</label>
-            <select class="select" id="cTrack">
-              ${data.programs.map(p => `<option value="${esc(p.id)}" ${editObj && editObj.track === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
-            </select>
-          </div>
+          <div class="field"><label>البرنامج التابع له</label><select class="select" id="cTrack">${data.programs.map(p => `<option value="${esc(p.id)}" ${editObj && editObj.track === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
           <div class="field"><label>رابط يوتيوب (قائمة تشغيل أو قناة @handle)</label><input class="input" id="cUrl" value="${esc(editObj ? editObj.url : '')}" placeholder="https://youtube.com/playlist?list=..." /></div>
           <div class="field"><label>رابط إضافي (تيليغرام / ملفات — اختياري)</label><input class="input" id="cExtraUrl" value="${esc(editObj && editObj.extraLink ? editObj.extraLink.url : '')}" /></div>
-          <div class="field">
-            <label>المستوى</label>
-            <select class="select" id="cLevel">${['مبتدئ', 'متوسط', 'متقدم'].map(l => `<option ${editObj && editObj.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
-          </div>
-          <div class="field">
-            <label>اللغة</label>
-            <select class="select" id="cLang">${['عربي', 'إنجليزي'].map(l => `<option ${editObj && editObj.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
-          </div>
+          <div class="field"><label>المستوى</label><select class="select" id="cLevel">${['مبتدئ', 'متوسط', 'متقدم'].map(l => `<option ${editObj && editObj.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+          <div class="field"><label>اللغة</label><select class="select" id="cLang">${['عربي', 'إنجليزي'].map(l => `<option ${editObj && editObj.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         </div>
         <div class="field"><label>وصف الكورس</label><textarea class="textarea" id="cDesc">${esc(editObj ? editObj.desc : '')}</textarea></div>
-        <div class="form-footer">
-          <button class="btn btn-primary" id="saveCourseBtn">${editObj ? 'حفظ التعديلات' : 'إضافة الكورس'}</button>
-        </div>
+        <div class="form-footer"><button class="btn btn-primary" id="saveCourseBtn">${editObj ? 'حفظ التعديلات' : 'إضافة الكورس'}</button></div>
       </div>` : ''}
 
       <div class="card">
         <div class="card-head">
           <div class="card-title">قائمة الكورسات <span class="card-sub tnum">(${filtered.length})</span></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;width:auto;max-width:100%;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:100%;">
             <input class="input" id="courseSearchInp" value="${esc(courseSearchQ)}" placeholder="بحث في الكورسات..." style="width:190px;height:32px;" />
             <select class="select" id="filterTrackSel" style="width:165px;height:32px;">
               <option value="all">جميع البرامج</option>
@@ -1972,146 +2032,88 @@
             </select>
           </div>
         </div>
-        ${filtered.length ? `
-          <div class="list-stack">
-            ${filtered.map(c => `
-              <div class="list-row">
-                <div class="list-main">
-                  <div class="list-title-line">
-                    <span class="list-title">${esc(c.title)}</span>
-                    <span class="tag">${esc(c.trackName)}</span>
-                    <span class="tag">${esc(c.level)}</span>
-                  </div>
-                  <div class="list-meta">${esc((c.desc || '').slice(0, 100))}</div>
-                </div>
-                <div class="list-actions">
-                  ${canAdd ? `<button class="btn btn-outline btn-sm" data-edit-c="${esc(c.id)}">تعديل</button>` : ''}
-                  ${canDel ? `<button class="btn btn-danger btn-sm" data-del-c="${esc(c.id)}">حذف</button>` : ''}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        ` : '<div class="empty-state">لا توجد كورسات مطابقة للبحث.</div>'}
+        ${filtered.length ? `<div class="list-stack">${filtered.map(c => `<div class="list-row"><div class="list-main"><div class="list-title-line"><span class="list-title">${esc(c.title)}</span><span class="tag">${esc(c.trackName)}</span><span class="tag">${esc(c.level)}</span></div><div class="list-meta">${esc((c.desc || '').slice(0, 100))}</div></div><div class="list-actions">${canAdd ? `<button class="btn btn-outline btn-sm" data-edit-c="${esc(c.id)}">تعديل</button>` : ''}${canDel ? `<button class="btn btn-danger btn-sm" data-del-c="${esc(c.id)}">حذف</button>` : ''}</div></div>`).join('')}</div>` : '<div class="empty-state">لا توجد كورسات مطابقة للبحث.</div>'}
       </div>
     `;
 
     document.getElementById('filterTrackSel').addEventListener('change', e => { courseFilterTrack = e.target.value; renderView(); });
     document.getElementById('courseSearchInp').addEventListener('input', e => { courseSearchQ = e.target.value; renderView(); });
-    if (document.getElementById('cancelEditCourse')) {
-      document.getElementById('cancelEditCourse').addEventListener('click', () => { editingCourseId = null; renderView(); });
-    }
+    if (document.getElementById('cancelEditCourse')) document.getElementById('cancelEditCourse').addEventListener('click', () => { editingCourseId = null; renderView(); });
 
     if (canAdd && document.getElementById('saveCourseBtn')) {
-      document.getElementById('saveCourseBtn').addEventListener('click', () => {
+      document.getElementById('saveCourseBtn').addEventListener('click', async () => {
         const title = document.getElementById('cTitle').value.trim();
         const track = document.getElementById('cTrack').value;
         const url = document.getElementById('cUrl').value.trim();
         if (!title || !url) { showToast('يرجى إدخال عنوان الكورس ورابطه'); return; }
-        const d = loadData();
+        const d = JSON.parse(JSON.stringify(getCatalog()));
         const prog = d.programs.find(p => p.id === track);
         let embedType = 'external', playlistId = '', channelHandle = '';
         const plM = url.match(/[?&]list=([A-Za-z0-9_-]+)/);
         const chM = url.match(/youtube\.com\/(@[A-Za-z0-9_.-]+)/);
         if (plM) { embedType = 'playlist'; playlistId = plM[1]; }
         else if (chM) { embedType = 'channel'; channelHandle = chM[1]; }
-
         const extraUrl = document.getElementById('cExtraUrl').value.trim();
         const payload = {
           id: editObj ? editObj.id : 'c_' + Date.now().toString(36),
           title, track, trackName: prog ? prog.name : track,
           desc: document.getElementById('cDesc').value.trim(),
           url, lang: document.getElementById('cLang').value, level: document.getElementById('cLevel').value,
-          imgKey: prog ? prog.cover : 'banner_3dsmax.jpg',
-          embedType, playlistId, channelHandle,
+          imgKey: prog ? prog.cover : 'banner_3dsmax.jpg', embedType, playlistId, channelHandle,
           extraLink: extraUrl ? { label: 'قناة/ملفات الكورس', url: extraUrl } : null,
           sections: editObj ? (editObj.sections || []) : []
         };
         if (editObj) {
           const idx = d.courses.findIndex(x => x.id === editObj.id);
           if (idx >= 0) d.courses[idx] = payload;
-          logAudit('تعديل كورس', title);
-          showToast('تم تعديل الكورس');
-        } else {
-          d.courses.push(payload);
-          logAudit('إضافة كورس', title);
-          showToast('تمت إضافة الكورس');
+        } else { d.courses.push(payload); }
+        if (await persistCatalog(d, 'courses_add', editObj ? 'تعديل كورس' : 'إضافة كورس', title)) {
+          showToast(editObj ? 'تم تعديل الكورس' : 'تمت إضافة الكورس');
+          editingCourseId = null; renderView();
         }
-        saveData(d); editingCourseId = null; renderView();
       });
     }
 
-    el.querySelectorAll('[data-edit-c]').forEach(b => b.addEventListener('click', () => {
-      editingCourseId = b.dataset.editC; renderView(); window.scrollTo({ top: 0, behavior: 'smooth' });
-    }));
-    el.querySelectorAll('[data-del-c]').forEach(b => b.addEventListener('click', () => {
+    el.querySelectorAll('[data-edit-c]').forEach(b => b.addEventListener('click', () => { editingCourseId = b.dataset.editC; renderView(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+    el.querySelectorAll('[data-del-c]').forEach(b => b.addEventListener('click', async () => {
       const cid = b.dataset.delC;
-      const d = loadData();
+      const d = JSON.parse(JSON.stringify(getCatalog()));
       const c = d.courses.find(x => x.id === cid);
       if (!confirm('حذف كورس "' + (c ? c.title : cid) + '"؟')) return;
       d.courses = d.courses.filter(x => x.id !== cid);
-      saveData(d); logAudit('حذف كورس', c ? c.title : cid); showToast('تم حذف الكورس'); renderView();
+      if (await persistCatalog(d, 'courses_del', 'حذف كورس', c ? c.title : cid)) { showToast('تم حذف الكورس'); renderView(); }
     }));
   }
 
-  // 4. DYNAMIC CUSTOM SECTIONS ENGINE
+  // 4. CUSTOM SECTIONS
   function renderCustomSections(el) {
-    const data = loadData();
+    const data = getCatalog();
     const sections = data.custom_sections || [];
     if (selectedSectionId && !sections.find(s => s.id === selectedSectionId)) selectedSectionId = null;
     const activeSec = selectedSectionId ? sections.find(s => s.id === selectedSectionId) : (sections[0] || null);
     if (activeSec) selectedSectionId = activeSec.id;
 
     el.innerHTML = `
+      ${cloudBannerHtml()}
       <div class="card">
         <div class="card-head"><div class="card-title">إنشاء قسم رئيسي جديد</div></div>
         <div class="form-grid-3">
           <div class="field"><label>اسم القسم الكامل</label><input class="input" id="secTitle" placeholder="مثال: سكربتات البرامج" /></div>
           <div class="field"><label>الاسم المختصر (للهاتف)</label><input class="input" id="secShort" placeholder="مثال: السكربتات" /></div>
-          <div class="field">
-            <label>الأيقونة</label>
-            <select class="select" id="secIcon">${Object.entries(SECTION_ICONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-          </div>
+          <div class="field"><label>الأيقونة</label><select class="select" id="secIcon">${Object.entries(SECTION_ICONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
         </div>
         <div class="field"><label>وصف القسم</label><input class="input" id="secSub" placeholder="وصف مختصر يظهر أعلى القسم" /></div>
-        <div class="form-footer">
-          <button class="btn btn-primary" id="addSecBtn">إنشاء القسم</button>
-        </div>
+        <div class="form-footer"><button class="btn btn-primary" id="addSecBtn">إنشاء القسم</button></div>
       </div>
 
       <div class="card">
-        <div class="card-head">
-          <div class="card-title">الأقسام المخصّصة</div>
-          <span class="card-sub tnum">${sections.length} أقسام</span>
-        </div>
-        ${sections.length ? `
-          <div class="list-stack">
-            ${sections.map(s => `
-              <div class="list-row ${activeSec && activeSec.id === s.id ? 'selected' : ''}">
-                <div class="list-main">
-                  <div class="list-title-line">
-                    <span class="list-title">${esc(s.title)}</span>
-                    <span class="tag tnum">${(s.items || []).length} عنصر</span>
-                    <span class="tag ${s.hidden ? 'warn' : 'ok'}">${s.hidden ? 'مخفي' : 'ظاهر'}</span>
-                  </div>
-                  <div class="list-meta">${esc(s.subtitle)}</div>
-                </div>
-                <div class="list-actions">
-                  <button class="btn btn-outline btn-sm" data-open-sec="${esc(s.id)}">المحتوى</button>
-                  <button class="btn btn-outline btn-sm" data-vis-sec="${esc(s.id)}">${s.hidden ? 'إظهار' : 'إخفاء'}</button>
-                  <button class="btn btn-danger btn-sm" data-del-sec="${esc(s.id)}">حذف</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        ` : '<div class="empty-state">لا توجد أقسام مخصّصة بعد.</div>'}
+        <div class="card-head"><div class="card-title">الأقسام المخصّصة</div><span class="card-sub tnum">${sections.length} أقسام</span></div>
+        ${sections.length ? `<div class="list-stack">${sections.map(s => `<div class="list-row ${activeSec && activeSec.id === s.id ? 'selected' : ''}"><div class="list-main"><div class="list-title-line"><span class="list-title">${esc(s.title)}</span><span class="tag tnum">${(s.items || []).length} عنصر</span><span class="tag ${s.hidden ? 'warn' : 'ok'}">${s.hidden ? 'مخفي' : 'ظاهر'}</span></div><div class="list-meta">${esc(s.subtitle)}</div></div><div class="list-actions"><button class="btn btn-outline btn-sm" data-open-sec="${esc(s.id)}">المحتوى</button><button class="btn btn-outline btn-sm" data-vis-sec="${esc(s.id)}">${s.hidden ? 'إظهار' : 'إخفاء'}</button><button class="btn btn-danger btn-sm" data-del-sec="${esc(s.id)}">حذف</button></div></div>`).join('')}</div>` : '<div class="empty-state">لا توجد أقسام مخصّصة بعد.</div>'}
       </div>
 
       ${activeSec ? `
       <div class="card">
-        <div class="card-head">
-          <div class="card-title">عناصر قسم: ${esc(activeSec.title)}</div>
-          <span class="card-sub tnum">${(activeSec.items || []).length} عنصر</span>
-        </div>
+        <div class="card-head"><div class="card-title">عناصر قسم: ${esc(activeSec.title)}</div><span class="card-sub tnum">${(activeSec.items || []).length} عنصر</span></div>
         <div class="form-grid">
           <div class="field"><label>اسم العنصر / السكربت</label><input class="input" id="itTitle" placeholder="مثال: FloorGenerator" /></div>
           <div class="field"><label>البرنامج / التصنيف</label><input class="input" id="itCat" placeholder="مثال: 3ds Max أو AutoCAD" /></div>
@@ -2119,129 +2121,75 @@
           <div class="field"><label>رابط التحميل أو الموقع</label><input class="input" id="itUrl" placeholder="https://..." /></div>
         </div>
         <div class="field"><label>الشرح والفائدة</label><textarea class="textarea" id="itDesc"></textarea></div>
-        <div class="form-footer" style="margin-bottom:14px;">
-          <button class="btn btn-primary" id="addItemBtn">إضافة عنصر</button>
-        </div>
-
-        ${(activeSec.items || []).length ? `
-          <div class="list-stack">
-            ${(activeSec.items || []).map(it => `
-              <div class="list-row">
-                <div class="list-main">
-                  <div class="list-title-line">
-                    <span class="list-title">${esc(it.title)}</span>
-                    <span class="tag">${esc(it.category)}</span>
-                    ${it.badge ? `<span class="tag">${esc(it.badge)}</span>` : ''}
-                  </div>
-                  <div class="list-meta">${esc(it.desc)}</div>
-                </div>
-                <div class="list-actions">
-                  <button class="btn btn-danger btn-sm" data-del-item="${esc(it.id)}">حذف</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        ` : '<div class="empty-state">لا توجد عناصر في هذا القسم بعد.</div>'}
+        <div class="form-footer" style="margin-bottom:14px;"><button class="btn btn-primary" id="addItemBtn">إضافة عنصر</button></div>
+        ${(activeSec.items || []).length ? `<div class="list-stack">${(activeSec.items || []).map(it => `<div class="list-row"><div class="list-main"><div class="list-title-line"><span class="list-title">${esc(it.title)}</span><span class="tag">${esc(it.category)}</span>${it.badge ? `<span class="tag">${esc(it.badge)}</span>` : ''}</div><div class="list-meta">${esc(it.desc)}</div></div><div class="list-actions"><button class="btn btn-danger btn-sm" data-del-item="${esc(it.id)}">حذف</button></div></div>`).join('')}</div>` : '<div class="empty-state">لا توجد عناصر في هذا القسم بعد.</div>'}
       </div>` : ''}
     `;
 
-    document.getElementById('addSecBtn').addEventListener('click', () => {
+    document.getElementById('addSecBtn').addEventListener('click', async () => {
       const title = document.getElementById('secTitle').value.trim();
       if (!title) { showToast('يرجى إدخال اسم القسم'); return; }
-      const d = loadData();
+      const d = JSON.parse(JSON.stringify(getCatalog()));
       const id = 'sec_' + Date.now().toString(36);
-      d.custom_sections.push({
-        id, title,
-        shortTitle: document.getElementById('secShort').value.trim() || title.split(' ')[0],
-        icon: document.getElementById('secIcon').value,
-        subtitle: document.getElementById('secSub').value.trim(),
-        hidden: false, items: []
-      });
-      saveData(d); selectedSectionId = id; logAudit('إنشاء قسم مخصّص', title); showToast('تم إنشاء القسم'); renderView();
+      d.custom_sections.push({ id, title, shortTitle: document.getElementById('secShort').value.trim() || title.split(' ')[0], icon: document.getElementById('secIcon').value, subtitle: document.getElementById('secSub').value.trim(), hidden: false, items: [] });
+      if (await persistCatalog(d, 'sections', 'إنشاء قسم مخصّص', title)) { selectedSectionId = id; showToast('تم إنشاء القسم'); renderView(); }
     });
-
     el.querySelectorAll('[data-open-sec]').forEach(b => b.addEventListener('click', () => { selectedSectionId = b.dataset.openSec; renderView(); }));
-    el.querySelectorAll('[data-vis-sec]').forEach(b => b.addEventListener('click', () => {
-      const d = loadData();
+    el.querySelectorAll('[data-vis-sec]').forEach(b => b.addEventListener('click', async () => {
+      const d = JSON.parse(JSON.stringify(getCatalog()));
       const s = d.custom_sections.find(x => x.id === b.dataset.visSec);
-      if (s) { s.hidden = !s.hidden; saveData(d); renderView(); }
+      if (s) { s.hidden = !s.hidden; await persistCatalog(d, 'sections', s.hidden ? 'إخفاء قسم' : 'إظهار قسم', s.title); renderView(); }
     }));
-    el.querySelectorAll('[data-del-sec]').forEach(b => b.addEventListener('click', () => {
+    el.querySelectorAll('[data-del-sec]').forEach(b => b.addEventListener('click', async () => {
       const sid = b.dataset.delSec;
-      const d = loadData();
+      const d = JSON.parse(JSON.stringify(getCatalog()));
       const s = d.custom_sections.find(x => x.id === sid);
       if (!confirm('حذف قسم "' + (s ? s.title : sid) + '" بالكامل؟')) return;
       d.custom_sections = d.custom_sections.filter(x => x.id !== sid);
-      saveData(d); logAudit('حذف قسم مخصّص', s ? s.title : sid); showToast('تم حذف القسم'); renderView();
+      if (await persistCatalog(d, 'sections', 'حذف قسم مخصّص', s ? s.title : sid)) { showToast('تم حذف القسم'); renderView(); }
     }));
 
     if (activeSec && document.getElementById('addItemBtn')) {
-      document.getElementById('addItemBtn').addEventListener('click', () => {
+      document.getElementById('addItemBtn').addEventListener('click', async () => {
         const title = document.getElementById('itTitle').value.trim();
         const url = document.getElementById('itUrl').value.trim();
         if (!title || !url) { showToast('أدخل الاسم والرابط'); return; }
-        const d = loadData();
+        const d = JSON.parse(JSON.stringify(getCatalog()));
         const s = d.custom_sections.find(x => x.id === activeSec.id);
         if (!s) return;
         s.items = s.items || [];
-        s.items.push({
-          id: 'item_' + Date.now().toString(36), title, url,
-          category: document.getElementById('itCat').value.trim() || 'عام',
-          badge: document.getElementById('itBadge').value.trim() || 'مجاني',
-          desc: document.getElementById('itDesc').value.trim()
-        });
-        saveData(d); logAudit('إضافة عنصر في ' + s.title, title); showToast('تمت الإضافة'); renderView();
+        s.items.push({ id: 'item_' + Date.now().toString(36), title, url, category: document.getElementById('itCat').value.trim() || 'عام', badge: document.getElementById('itBadge').value.trim() || 'مجاني', desc: document.getElementById('itDesc').value.trim() });
+        if (await persistCatalog(d, 'sections', 'إضافة عنصر في ' + s.title, title)) { showToast('تمت الإضافة'); renderView(); }
       });
-      el.querySelectorAll('[data-del-item]').forEach(b => b.addEventListener('click', () => {
-        const d = loadData();
+      el.querySelectorAll('[data-del-item]').forEach(b => b.addEventListener('click', async () => {
+        const d = JSON.parse(JSON.stringify(getCatalog()));
         const s = d.custom_sections.find(x => x.id === activeSec.id);
         if (!s) return;
         s.items = (s.items || []).filter(x => x.id !== b.dataset.delItem);
-        saveData(d); showToast('تم الحذف'); renderView();
+        if (await persistCatalog(d, 'sections', 'حذف عنصر من ' + s.title, b.dataset.delItem)) { showToast('تم الحذف'); renderView(); }
       }));
     }
   }
 
   // 5. AI TOOLS & CHANNELS
   function renderAiChannels(el) {
-    const data = loadData();
+    const data = getCatalog();
     el.innerHTML = `
+      ${cloudBannerHtml()}
       <div class="two-col">
         <div class="card">
-          <div class="card-head">
-            <div class="card-title">أدوات الذكاء الاصطناعي</div>
-            <span class="card-sub tnum">${data.ai_tools.length}</span>
-          </div>
+          <div class="card-head"><div class="card-title">أدوات الذكاء الاصطناعي</div><span class="card-sub tnum">${data.ai_tools.length}</span></div>
           <div class="form-stack" style="margin-bottom:14px;">
             <div class="field"><label>اسم الأداة</label><input class="input" id="aiTitle" /></div>
-            <div class="form-grid" style="margin-bottom:0;">
-              <div class="field"><label>التصنيف</label><input class="input" id="aiCat" placeholder="توليد صور معمارية" /></div>
-              <div class="field"><label>التسعير</label><input class="input" id="aiPrice" value="باقة مجانية" /></div>
-            </div>
+            <div class="form-grid" style="margin-bottom:0;"><div class="field"><label>التصنيف</label><input class="input" id="aiCat" placeholder="توليد صور معمارية" /></div><div class="field"><label>التسعير</label><input class="input" id="aiPrice" value="باقة مجانية" /></div></div>
             <div class="field"><label>الرابط</label><input class="input" id="aiUrl" placeholder="https://..." /></div>
             <div class="field"><label>الوصف</label><input class="input" id="aiDesc" /></div>
             <div><button class="btn btn-primary btn-sm" id="addAiBtn">إضافة أداة</button></div>
           </div>
-          <div class="list-stack">
-            ${data.ai_tools.map(t => `
-              <div class="list-row">
-                <div class="list-main">
-                  <div class="list-title-line">
-                    <span class="list-title">${esc(t.title)}</span>
-                    <span class="tag">${esc(t.category)}</span>
-                  </div>
-                </div>
-                <button class="btn btn-danger btn-sm" data-del-ai="${esc(t.id)}">حذف</button>
-              </div>
-            `).join('')}
-          </div>
+          <div class="list-stack">${data.ai_tools.map(t => `<div class="list-row"><div class="list-main"><div class="list-title-line"><span class="list-title">${esc(t.title)}</span><span class="tag">${esc(t.category)}</span></div></div><button class="btn btn-danger btn-sm" data-del-ai="${esc(t.id)}">حذف</button></div>`).join('')}</div>
         </div>
-
         <div class="card">
-          <div class="card-head">
-            <div class="card-title">القنوات والمراجع</div>
-            <span class="card-sub tnum">${data.channels.length}</span>
-          </div>
+          <div class="card-head"><div class="card-title">القنوات والمراجع</div><span class="card-sub tnum">${data.channels.length}</span></div>
           <div class="form-stack" style="margin-bottom:14px;">
             <div class="field"><label>اسم القناة أو الموقع</label><input class="input" id="chTitle" /></div>
             <div class="field"><label>النوع</label><input class="input" id="chType" value="موقع معماري" /></div>
@@ -2249,99 +2197,72 @@
             <div class="field"><label>الوصف</label><input class="input" id="chDesc" /></div>
             <div><button class="btn btn-primary btn-sm" id="addChBtn">إضافة مرجع</button></div>
           </div>
-          <div class="list-stack">
-            ${data.channels.map(c => `
-              <div class="list-row">
-                <div class="list-main">
-                  <div class="list-title-line">
-                    <span class="list-title">${esc(c.title)}</span>
-                    <span class="tag">${esc(c.type)}</span>
-                  </div>
-                </div>
-                <button class="btn btn-danger btn-sm" data-del-ch="${esc(c.id)}">حذف</button>
-              </div>
-            `).join('')}
-          </div>
+          <div class="list-stack">${data.channels.map(c => `<div class="list-row"><div class="list-main"><div class="list-title-line"><span class="list-title">${esc(c.title)}</span><span class="tag">${esc(c.type)}</span></div></div><button class="btn btn-danger btn-sm" data-del-ch="${esc(c.id)}">حذف</button></div>`).join('')}</div>
         </div>
       </div>
     `;
-
-    document.getElementById('addAiBtn').addEventListener('click', () => {
-      const title = document.getElementById('aiTitle').value.trim();
-      const url = document.getElementById('aiUrl').value.trim();
+    document.getElementById('addAiBtn').addEventListener('click', async () => {
+      const title = document.getElementById('aiTitle').value.trim(), url = document.getElementById('aiUrl').value.trim();
       if (!title || !url) { showToast('أدخل الاسم والرابط'); return; }
-      const d = loadData();
+      const d = JSON.parse(JSON.stringify(getCatalog()));
       d.ai_tools.push({ id: 'ai_' + Date.now().toString(36), title, url, category: document.getElementById('aiCat').value.trim() || 'ذكاء', pricing: document.getElementById('aiPrice').value.trim() || 'مجاني', desc: document.getElementById('aiDesc').value.trim() });
-      saveData(d); logAudit('إضافة أداة ذكاء', title); showToast('تمت الإضافة'); renderView();
+      if (await persistCatalog(d, 'ai_channels', 'إضافة أداة ذكاء', title)) { showToast('تمت الإضافة'); renderView(); }
     });
-    document.getElementById('addChBtn').addEventListener('click', () => {
-      const title = document.getElementById('chTitle').value.trim();
-      const url = document.getElementById('chUrl').value.trim();
+    document.getElementById('addChBtn').addEventListener('click', async () => {
+      const title = document.getElementById('chTitle').value.trim(), url = document.getElementById('chUrl').value.trim();
       if (!title || !url) { showToast('أدخل الاسم والرابط'); return; }
-      const d = loadData();
+      const d = JSON.parse(JSON.stringify(getCatalog()));
       d.channels.push({ id: 'ch_' + Date.now().toString(36), title, url, type: document.getElementById('chType').value.trim() || 'مرجع', desc: document.getElementById('chDesc').value.trim() });
-      saveData(d); logAudit('إضافة مرجع', title); showToast('تمت الإضافة'); renderView();
+      if (await persistCatalog(d, 'ai_channels', 'إضافة مرجع', title)) { showToast('تمت الإضافة'); renderView(); }
     });
-    el.querySelectorAll('[data-del-ai]').forEach(b => b.addEventListener('click', () => { const d = loadData(); d.ai_tools = d.ai_tools.filter(x => x.id !== b.dataset.delAi); saveData(d); renderView(); }));
-    el.querySelectorAll('[data-del-ch]').forEach(b => b.addEventListener('click', () => { const d = loadData(); d.channels = d.channels.filter(x => x.id !== b.dataset.delCh); saveData(d); renderView(); }));
+    el.querySelectorAll('[data-del-ai]').forEach(b => b.addEventListener('click', async () => { const d = JSON.parse(JSON.stringify(getCatalog())); d.ai_tools = d.ai_tools.filter(x => x.id !== b.dataset.delAi); await persistCatalog(d, 'ai_channels', 'حذف أداة ذكاء', b.dataset.delAi); renderView(); }));
+    el.querySelectorAll('[data-del-ch]').forEach(b => b.addEventListener('click', async () => { const d = JSON.parse(JSON.stringify(getCatalog())); d.channels = d.channels.filter(x => x.id !== b.dataset.delCh); await persistCatalog(d, 'ai_channels', 'حذف مرجع', b.dataset.delCh); renderView(); }));
   }
 
   // 6. ANNOUNCEMENTS & SUGGESTIONS
   function renderAnnouncements(el) {
-    const data = loadData();
-    const sug = data.suggestions || [];
+    const data = getCatalog();
+    const sug = suggestionsState || [];
     el.innerHTML = `
+      ${cloudBannerHtml()}
       <div class="two-col">
         <div class="card">
           <div class="card-head"><div class="card-title">شريط الإعلان العلوي</div></div>
-          <div class="field">
-            <label>نص الإعلان (اتركه فارغاً لإخفاء الشريط)</label>
-            <textarea class="textarea" id="annText" placeholder="مثال: تم إضافة قسم سكربتات البرامج المجانية...">${esc(data.announcement || '')}</textarea>
-          </div>
-          <div class="form-footer">
-            <button class="btn btn-primary" id="saveAnnBtn">حفظ الإعلان</button>
-          </div>
+          <div class="field"><label>نص الإعلان (اتركه فارغاً لإخفاء الشريط)</label><textarea class="textarea" id="annText" placeholder="مثال: تم إضافة قسم سكربتات البرامج المجانية...">${esc(data.announcement || '')}</textarea></div>
+          <div class="form-footer"><button class="btn btn-primary" id="saveAnnBtn">حفظ الإعلان</button></div>
         </div>
         <div class="card">
-          <div class="card-head">
-            <div class="card-title">اقتراحات الطلاب</div>
-            <span class="card-sub tnum">${sug.length}</span>
-          </div>
-          ${sug.length ? `
-            <div class="list-stack">
-              ${sug.map((s, idx) => `
-                <div class="list-row">
-                  <div class="list-main">
-                    <div class="list-title">${esc(s.title || s.name || 'اقتراح')}</div>
-                    <div class="list-meta">${esc(s.url || s.note || '')}</div>
-                  </div>
-                  <button class="btn btn-danger btn-sm" data-del-sug="${idx}">حذف</button>
-                </div>
-              `).join('')}
-            </div>
-          ` : '<div class="empty-state">لا توجد اقتراحات جديدة حالياً.</div>'}
+          <div class="card-head"><div class="card-title">اقتراحات الطلاب</div><span class="card-sub tnum">${sug.length}</span></div>
+          ${sug.length ? `<div class="list-stack">${sug.map((s, idx) => `<div class="list-row"><div class="list-main"><div class="list-title">${esc(s.title || s.name || 'اقتراح')}</div><div class="list-meta">${esc(s.url || s.note || '')}</div></div><button class="btn btn-danger btn-sm" data-del-sug="${s.id != null ? s.id : idx}">حذف</button></div>`).join('')}</div>` : '<div class="empty-state">لا توجد اقتراحات جديدة حالياً.</div>'}
         </div>
       </div>
     `;
-    document.getElementById('saveAnnBtn').addEventListener('click', () => {
-      const d = loadData();
+    document.getElementById('saveAnnBtn').addEventListener('click', async () => {
+      const d = JSON.parse(JSON.stringify(getCatalog()));
       d.announcement = document.getElementById('annText').value.trim();
-      saveData(d); logAudit('تحديث الإعلان', d.announcement || 'إخفاء'); showToast('تم تحديث الإعلان');
+      if (await persistCatalog(d, 'announcements', 'تحديث الإعلان', d.announcement || 'إخفاء')) showToast('تم تحديث الإعلان');
     });
-    el.querySelectorAll('[data-del-sug]').forEach(b => b.addEventListener('click', () => {
-      const d = loadData();
-      d.suggestions.splice(parseInt(b.dataset.delSug, 10), 1);
-      saveData(d); renderView();
+    el.querySelectorAll('[data-del-sug]').forEach(b => b.addEventListener('click', async () => {
+      const sid = b.dataset.delSug;
+      if (cloudMode) {
+        const r = await apiPost('/api/admin', { action: 'delete_suggestion', id: Number(sid) });
+        if (r.ok) { await refreshCloudState(); renderView(); }
+      } else {
+        const d = JSON.parse(JSON.stringify(getCatalog()));
+        d.suggestions.splice(parseInt(sid, 10), 1);
+        await persistCatalog(d, 'announcements', 'حذف اقتراح', sid);
+        suggestionsState = d.suggestions; renderView();
+      }
     }));
   }
 
-  // 7. TEAM & GRANULAR RBAC (Owner Only)
+  // 7. TEAM & RBAC (Owner Only)
   function renderTeam(el) {
-    const auth = loadAuth();
-    const admins = auth.admins || [];
+    const admins = adminsState || [];
     const editAdm = editingAdminId ? admins.find(a => a.id === editingAdminId) : null;
 
     el.innerHTML = `
+      ${cloudBannerHtml()}
       <div class="card">
         <div class="card-head">
           <div class="card-title">${editAdm ? 'تعديل صلاحيات المشرف: ' + esc(editAdm.name) : 'إضافة مشرف جديد'}</div>
@@ -2350,9 +2271,9 @@
         <div class="form-grid">
           <div class="field"><label>اسم المشرف</label><input class="input" id="admName" value="${esc(editAdm ? editAdm.name : '')}" placeholder="مثال: م. أحمد" /></div>
           <div class="field">
-            <label>كود الدخول الخاص</label>
+            <label>${editAdm ? 'كود دخول جديد (اتركه فارغاً للإبقاء على الحالي)' : 'كود الدخول الخاص (يُحفظ مشفّراً)'}</label>
             <div style="display:flex;gap:6px;">
-              <input class="input tnum" id="admCode" value="${esc(editAdm ? editAdm.code : '')}" placeholder="MIMAR-4821" />
+              <input class="input tnum" id="admCode" value="" placeholder="MIMAR-4821" />
               <button class="btn btn-outline" id="genCodeBtn" type="button">توليد</button>
             </div>
           </div>
@@ -2371,164 +2292,159 @@
             return `<label class="perm-check"><input type="checkbox" data-perm="${k}" ${checked ? 'checked' : ''} /><span>${lbl}</span></label>`;
           }).join('')}
         </div>
-        <div class="form-footer">
-          <button class="btn btn-primary" id="saveAdmBtn">${editAdm ? 'حفظ التعديلات' : 'إضافة المشرف'}</button>
-        </div>
+        <div class="form-footer"><button class="btn btn-primary" id="saveAdmBtn">${editAdm ? 'حفظ التعديلات' : 'إضافة المشرف وحفظ الكود'}</button></div>
       </div>
 
       <div class="card">
-        <div class="card-head">
-          <div class="card-title">فريق المشرفين</div>
-          <span class="card-sub tnum">${admins.length}</span>
-        </div>
-        ${admins.length ? `
-          <div class="list-stack">
-            ${admins.map(a => {
-              const pList = Object.entries(a.perms || {}).filter(([, v]) => v).map(([k]) => PERM_LABELS[k] || k);
-              return `
-                <div class="list-row">
-                  <div class="list-main">
-                    <div class="list-title-line">
-                      <span class="list-title">${esc(a.name)}</span>
-                      <span class="tag ${a.disabled ? 'danger' : 'ok'}">${a.disabled ? 'موقوف' : 'نشط'}</span>
-                      <span class="tag tnum">${esc(a.code)}</span>
-                    </div>
-                    <div class="list-meta">${pList.length ? pList.join(' · ') : 'بدون صلاحيات'}</div>
-                  </div>
-                  <div class="list-actions">
-                    <button class="btn btn-outline btn-sm" data-copy-code="${esc(a.code)}">نسخ الكود</button>
-                    <button class="btn btn-outline btn-sm" data-edit-adm="${esc(a.id)}">تعديل</button>
-                    <button class="btn btn-outline btn-sm" data-toggle-adm="${esc(a.id)}">${a.disabled ? 'تفعيل' : 'إيقاف'}</button>
-                    <button class="btn btn-danger btn-sm" data-del-adm="${esc(a.id)}">حذف</button>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        ` : '<div class="empty-state">لا يوجد مشرفون حالياً.</div>'}
+        <div class="card-head"><div class="card-title">فريق المشرفين</div><span class="card-sub tnum">${admins.length}</span></div>
+        ${admins.length ? `<div class="list-stack">${admins.map(a => {
+          const pList = Object.entries(a.perms || {}).filter(([, v]) => v).map(([k]) => PERM_LABELS[k] || k);
+          return `<div class="list-row"><div class="list-main"><div class="list-title-line"><span class="list-title">${esc(a.name)}</span><span class="tag ${a.disabled ? 'danger' : 'ok'}">${a.disabled ? 'موقوف' : 'نشط'}</span><span class="tag tnum">${esc(a.code_hint || 'مشفر')}</span></div><div class="list-meta">${pList.length ? pList.join(' · ') : 'بدون صلاحيات'}</div></div><div class="list-actions"><button class="btn btn-outline btn-sm" data-edit-adm="${esc(a.id)}">تعديل</button><button class="btn btn-outline btn-sm" data-toggle-adm="${esc(a.id)}" data-cur="${a.disabled ? '1' : '0'}">${a.disabled ? 'تفعيل' : 'إيقاف'}</button><button class="btn btn-danger btn-sm" data-del-adm="${esc(a.id)}">حذف</button></div></div>`;
+        }).join('')}</div>` : '<div class="empty-state">لا يوجد مشرفون حالياً.</div>'}
       </div>
     `;
 
     document.getElementById('genCodeBtn').addEventListener('click', () => {
-      document.getElementById('admCode').value = 'MIMAR-' + Math.floor(1000 + Math.random() * 9000);
+      const code = 'MIMAR-' + Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('admCode').value = code;
+      if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+      showToast('تم توليد ونسخ الكود: ' + code);
     });
-    if (document.getElementById('cancelEditAdm')) {
-      document.getElementById('cancelEditAdm').addEventListener('click', () => { editingAdminId = null; renderView(); });
-    }
+    if (document.getElementById('cancelEditAdm')) document.getElementById('cancelEditAdm').addEventListener('click', () => { editingAdminId = null; renderView(); });
     el.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
       const p = b.dataset.preset;
       el.querySelectorAll('[data-perm]').forEach(cb => {
         const k = cb.dataset.perm;
-        if (p === 'add_only') cb.checked = (k === 'add_courses');
-        else if (p === 'editor') cb.checked = (k === 'add_courses' || k === 'delete_courses');
-        else if (p === 'full') cb.checked = true;
+        cb.checked = (p === 'add_only') ? (k === 'add_courses') : (p === 'editor') ? (k === 'add_courses' || k === 'delete_courses') : true;
       });
     }));
 
-    document.getElementById('saveAdmBtn').addEventListener('click', () => {
+    document.getElementById('saveAdmBtn').addEventListener('click', async () => {
       const name = document.getElementById('admName').value.trim();
-      const code = document.getElementById('admCode').value.trim();
-      if (!name || !code) { showToast('يرجى إدخال اسم المشرف وكود الدخول'); return; }
-      const a = loadAuth();
-      if (code === a.ownerPass || (a.admins || []).some(x => x.code === code && (!editAdm || x.id !== editAdm.id))) {
-        showToast('هذا الكود مستخدم مسبقاً'); return;
-      }
+      const code = normalizeCode(document.getElementById('admCode').value, true);
+      if (!name) { showToast('يرجى إدخال اسم المشرف'); return; }
+      if (!editAdm && code.length < 4) { showToast('كود الدخول يجب أن يكون 4 أحرف على الأقل'); return; }
       const perms = {};
       el.querySelectorAll('[data-perm]').forEach(cb => { perms[cb.dataset.perm] = cb.checked; });
-      if (editAdm) {
-        const idx = a.admins.findIndex(x => x.id === editAdm.id);
-        if (idx >= 0) a.admins[idx] = { ...a.admins[idx], name, code, perms };
-        logAudit('تعديل مشرف', name);
-        showToast('تم تحديث المشرف');
+
+      if (cloudMode) {
+        const res = await apiPost('/api/admin', { action: 'save_admin', id: editAdm ? editAdm.id : '', name, code, perms });
+        if (!res.ok) { showToast(res.error || 'تعذر حفظ المشرف'); return; }
+        if (code && navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+        await refreshCloudState();
+        editingAdminId = null;
+        showToast(code ? 'تم الحفظ ونسخ الكود: ' + code : 'تم تحديث المشرف');
+        renderView();
       } else {
-        a.admins.push({ id: 'adm_' + Date.now().toString(36), name, code, perms, disabled: false });
-        logAudit('إضافة مشرف', name);
-        showToast('تمت إضافة المشرف');
+        const a = loadLocalAuth();
+        if (editAdm) {
+          const idx = a.admins.findIndex(x => x.id === editAdm.id);
+          if (idx >= 0) a.admins[idx] = { ...a.admins[idx], name, code: code || a.admins[idx].code, perms };
+        } else {
+          a.admins.push({ id: 'adm_' + Date.now().toString(36), name, code, perms, disabled: false });
+        }
+        saveLocalAuth(a);
+        adminsState = a.admins.map(x => ({ ...x, code_hint: x.code }));
+        editingAdminId = null;
+        showToast('تم حفظ المشرف محلياً');
+        renderView();
       }
-      saveAuth(a); editingAdminId = null; renderView();
     });
 
-    el.querySelectorAll('[data-copy-code]').forEach(b => b.addEventListener('click', () => {
-      navigator.clipboard && navigator.clipboard.writeText(b.dataset.copyCode);
-      showToast('تم نسخ الكود: ' + b.dataset.copyCode);
+    el.querySelectorAll('[data-edit-adm]').forEach(b => b.addEventListener('click', () => { editingAdminId = b.dataset.editAdm; renderView(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+    el.querySelectorAll('[data-toggle-adm]').forEach(b => b.addEventListener('click', async () => {
+      const id = b.dataset.toggleAdm, nextDisabled = b.dataset.cur !== '1';
+      if (cloudMode) {
+        await apiPost('/api/admin', { action: 'toggle_admin', id, disabled: nextDisabled });
+        await refreshCloudState();
+      } else {
+        const a = loadLocalAuth();
+        const adm = a.admins.find(x => x.id === id);
+        if (adm) { adm.disabled = nextDisabled; saveLocalAuth(a); adminsState = a.admins.map(x => ({ ...x, code_hint: x.code })); }
+      }
+      renderView();
     }));
-    el.querySelectorAll('[data-edit-adm]').forEach(b => b.addEventListener('click', () => {
-      editingAdminId = b.dataset.editAdm; renderView(); window.scrollTo({ top: 0, behavior: 'smooth' });
-    }));
-    el.querySelectorAll('[data-toggle-adm]').forEach(b => b.addEventListener('click', () => {
-      const a = loadAuth();
-      const adm = a.admins.find(x => x.id === b.dataset.toggleAdm);
-      if (adm) { adm.disabled = !adm.disabled; saveAuth(a); renderView(); }
-    }));
-    el.querySelectorAll('[data-del-adm]').forEach(b => b.addEventListener('click', () => {
-      const a = loadAuth();
-      const adm = a.admins.find(x => x.id === b.dataset.delAdm);
-      if (!confirm('حذف المشرف "' + (adm ? adm.name : '') + '"؟')) return;
-      a.admins = a.admins.filter(x => x.id !== b.dataset.delAdm);
-      saveAuth(a); logAudit('حذف مشرف', adm ? adm.name : ''); showToast('تم الحذف'); renderView();
+    el.querySelectorAll('[data-del-adm]').forEach(b => b.addEventListener('click', async () => {
+      const id = b.dataset.delAdm;
+      if (!confirm('حذف هذا المشرف نهائياً؟')) return;
+      if (cloudMode) {
+        await apiPost('/api/admin', { action: 'delete_admin', id });
+        await refreshCloudState();
+      } else {
+        const a = loadLocalAuth();
+        a.admins = a.admins.filter(x => x.id !== id);
+        saveLocalAuth(a); adminsState = a.admins.map(x => ({ ...x, code_hint: x.code }));
+      }
+      showToast('تم حذف المشرف'); renderView();
     }));
   }
 
-  // 8. SECURITY & BACKUP (Owner Only)
+  // 8. SECURITY & BACKUP
   function renderSecurity(el) {
     el.innerHTML = `
+      ${cloudBannerHtml()}
       <div class="two-col">
         <div class="card">
           <div class="card-head"><div class="card-title">تغيير رمز دخول المالك</div></div>
           <div class="form-stack">
             <div class="field"><label>الرمز الحالي</label><input class="input" id="oldPass" type="password" /></div>
-            <div class="field"><label>الرمز الجديد</label><input class="input" id="newPass" type="password" /></div>
+            <div class="field"><label>الرمز الجديد (6 أحرف على الأقل)</label><input class="input" id="newPass" type="password" /></div>
             <div class="field"><label>تأكيد الرمز الجديد</label><input class="input" id="confirmPass" type="password" /></div>
           </div>
-          <div class="form-footer">
-            <button class="btn btn-primary" id="changePassBtn">تحديث الرمز</button>
-          </div>
+          <div class="form-footer"><button class="btn btn-primary" id="changePassBtn">تحديث الرمز</button></div>
         </div>
         <div class="card">
-          <div class="card-head"><div class="card-title">النسخ الاحتياطي واستعادة البيانات</div></div>
-          <p style="font-size:13px;color:var(--text-secondary);margin:0 0 14px;">
-            تصدير كامل البرامج والكورسات والأقسام المخصّصة بصيغة JSON، أو استعادتها لاحقاً.
-          </p>
+          <div class="card-head"><div class="card-title">النسخ الاحتياطي وحالة الحماية</div></div>
+          <p style="font-size:13px;color:var(--text-secondary);margin:0 0 14px;">تصدير كامل البرامج والكورسات والأقسام بصيغة JSON أو استعادتها.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-primary btn-sm" id="exportJsonBtn">تصدير نسخة JSON</button>
-            <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-              استيراد نسخة JSON
-              <input type="file" id="importJsonFile" accept=".json" style="display:none;" />
-            </label>
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">استيراد نسخة JSON<input type="file" id="importJsonFile" accept=".json" style="display:none;" /></label>
           </div>
           <div class="note-box">
-            البنية جاهزة للربط المباشر مع Supabase للمزامنة السحابية الحية بين الموقع وتطبيق الأندرويد.
+            <span class="cloud-dot ${cloudMode ? '' : 'warn'}"></span>
+            ${cloudMode
+              ? 'الاتصال السحابي مؤمّن: تشفير PBKDF2-SHA256، جلسات HttpOnly موقّعة، وحماية ضد التخمين (5 محاولات/15 دقيقة).'
+              : 'بانتظار إضافة متغيرات Supabase في Cloudflare Pages لتفعيل المزامنة السحابية الحية.'}
           </div>
         </div>
       </div>
     `;
-    document.getElementById('changePassBtn').addEventListener('click', () => {
+
+    document.getElementById('changePassBtn').addEventListener('click', async () => {
       const oldP = document.getElementById('oldPass').value.trim();
       const newP = document.getElementById('newPass').value.trim();
       const confP = document.getElementById('confirmPass').value.trim();
-      const a = loadAuth();
-      if (oldP !== a.ownerPass) { showToast('الرمز الحالي غير صحيح'); return; }
-      if (newP.length < 4) { showToast('الرمز يجب أن يكون 4 أحرف على الأقل'); return; }
+      if (newP.length < 6) { showToast('الرمز الجديد يجب أن يكون 6 أحرف على الأقل'); return; }
       if (newP !== confP) { showToast('تأكيد الرمز غير متطابق'); return; }
-      a.ownerPass = newP; saveAuth(a); localStorage.setItem('arch_aleppo_v41_pin', newP);
-      logAudit('تغيير رمز المالك', 'تم التحديث'); showToast('تم تحديث الرمز بنجاح');
+      if (cloudMode) {
+        const res = await apiPost('/api/admin', { action: 'change_owner_password', oldPass: oldP, newPass: newP });
+        if (!res.ok) { showToast(res.error || 'تعذر تحديث الرمز'); return; }
+        showToast('تم تحديث رمز المالك بأمان');
+      } else {
+        const a = loadLocalAuth();
+        if (normalizeCode(oldP, false) !== normalizeCode(a.ownerPass, false)) { showToast('الرمز الحالي غير صحيح'); return; }
+        a.ownerPass = newP; saveLocalAuth(a); localStorage.setItem('arch_aleppo_v41_pin', newP);
+        showToast('تم تحديث الرمز محلياً');
+      }
       document.getElementById('oldPass').value = ''; document.getElementById('newPass').value = ''; document.getElementById('confirmPass').value = '';
     });
+
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(loadData(), null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(getCatalog(), null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = 'mimar_backup_' + new Date().toISOString().slice(0, 10) + '.json';
       a.click(); URL.revokeObjectURL(url); showToast('تم تنزيل النسخة الاحتياطية');
     });
+
     document.getElementById('importJsonFile').addEventListener('change', e => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = () => {
+      r.onload = async () => {
         try {
           const parsed = JSON.parse(r.result);
           if (!Array.isArray(parsed.programs)) throw new Error('Invalid');
-          saveData(parsed); logAudit('استيراد نسخة احتياطية', f.name); showToast('تم استيراد البيانات بنجاح');
-        } catch (err) { showToast('ملف النسخة غير صالح'); }
+          if (await persistCatalog(parsed, 'backup', 'استيراد نسخة احتياطية', f.name)) showToast('تم استيراد البيانات ومزامنتها');
+        } catch { showToast('ملف النسخة غير صالح'); }
       };
       r.readAsText(f);
     });
