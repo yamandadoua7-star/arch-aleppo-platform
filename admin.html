@@ -2,450 +2,1125 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>معمار — لوحة الإدارة والتحليلات</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>لوحة التحكم — معمار</title>
+  <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #F6F7FB;
+      --bg: #F9FAFB;
       --surface: #FFFFFF;
-      --surface-soft: #F3F4F9;
-      --border: #ECEEF5;
-      --border-strong: #DCE1EE;
-      --text: #0F172A;
-      --text-sec: #475569;
-      --text-muted: #7C869B;
-      --primary: #5B5CE6;
-      --primary-hover: #4849D4;
-      --primary-soft: #EEF0FF;
-      --sky: #0EA5E9;
-      --sky-soft: #E0F2FE;
-      --emerald: #10B981;
-      --emerald-soft: #E8FBF4;
-      --amber: #F59E0B;
-      --amber-soft: #FEF5E6;
-      --danger: #EF4444;
-      --danger-soft: #FEECEC;
-      --shadow-card: 0 4px 22px rgba(15, 23, 42, 0.035);
-      --radius: 20px;
-      --radius-sm: 12px;
-      --font: 'Cairo', system-ui, -apple-system, sans-serif;
+      --surface-subtle: #F3F4F6;
+      --surface-hover: #F3F4F6;
+      --border: #E5E7EB;
+      --border-strong: #D1D5DB;
+      --text: #111827;
+      --text-secondary: #4B5563;
+      --text-muted: #6B7280;
+      --accent: #4F46E5;
+      --accent-hover: #4338CA;
+      --accent-tint: rgba(79, 70, 229, 0.08);
+      --danger: #DC2626;
+      --danger-tint: rgba(220, 38, 38, 0.08);
+      --positive: #15803D;
+      --warn: #B45309;
+      --radius-card: 10px;
+      --radius-ctrl: 6px;
+      --radius-tag: 4px;
+      --sidebar-w: 236px;
+      --topbar-h: 54px;
     }
+
     html.dark {
-      --bg: #0B1120;
-      --surface: #111827;
-      --surface-soft: #1E293B;
-      --border: #1F2937;
-      --border-strong: #334155;
-      --text: #F8FAFC;
-      --text-sec: #CBD5E1;
-      --text-muted: #94A3B8;
-      --primary: #6D6FF2;
-      --primary-hover: #8183F8;
-      --primary-soft: rgba(109, 111, 242, 0.16);
-      --sky-soft: rgba(14, 165, 233, 0.16);
-      --emerald-soft: rgba(16, 185, 129, 0.16);
-      --amber-soft: rgba(245, 158, 11, 0.16);
-      --danger-soft: rgba(239, 68, 68, 0.16);
-      --shadow-card: 0 4px 22px rgba(0, 0, 0, 0.28);
+      --bg: #0A0A0C;
+      --surface: #111114;
+      --surface-subtle: #18181C;
+      --surface-hover: #1E1E24;
+      --border: #232329;
+      --border-strong: #32323B;
+      --text: #F4F4F5;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --accent: #4F46E5;
+      --accent-hover: #6366F1;
+      --accent-tint: rgba(79, 70, 229, 0.16);
+      --danger: #EF4444;
+      --danger-tint: rgba(239, 68, 68, 0.14);
+      --positive: #22C55E;
+      --warn: #F59E0B;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cairo', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .tnum {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    a { color: inherit; text-decoration: none; }
     button, input, select, textarea { font-family: inherit; }
 
-    /* Login Gate */
+    /* ========== LOGIN SCREEN ========== */
     .login-wrap {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: radial-gradient(circle at 85% 15%, rgba(91,92,230,0.14), transparent 42%),
-                  radial-gradient(circle at 15% 85%, rgba(14,165,233,0.12), transparent 42%), var(--bg);
+      background: var(--bg);
     }
-    .login-card {
+
+    .login-box {
       width: 100%;
-      max-width: 430px;
+      max-width: 380px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 26px;
-      padding: 38px 30px;
-      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
-      text-align: center;
+      border-radius: var(--radius-card);
+      padding: 28px 24px;
     }
-    .brand-logo-box {
-      display: inline-flex;
+
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-ctrl);
+      background: var(--accent);
+      color: #FFFFFF;
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 10px 26px;
-      border-radius: 18px;
-      background: #F8F9FC;
-      border: 1px solid #ECEEF5;
-      margin-bottom: 12px;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
     }
-    .brand-word { font-size: 36px; font-weight: 900; color: #4F46E5; line-height: 1.1; }
-    .login-sub { color: var(--text-muted); font-size: 14px; margin-bottom: 26px; }
 
-    /* Form Controls */
-    .field { text-align: right; margin-bottom: 14px; }
-    .field label { display: block; font-size: 12.5px; font-weight: 800; color: var(--text-sec); margin-bottom: 6px; }
-    .input, .select, .textarea {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg);
+    .brand-name {
+      font-weight: 800;
+      font-size: 16px;
       color: var(--text);
-      font-size: 13.5px;
-      outline: none;
-      transition: border-color 0.18s, box-shadow 0.18s;
+      line-height: 1.2;
     }
-    .input:focus, .select:focus, .textarea:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-soft);
-    }
-    .textarea { min-height: 82px; resize: vertical; }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 10px 18px;
-      border-radius: 12px;
-      border: 1px solid transparent;
-      font-size: 13.5px;
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .login-title {
+      margin: 0 0 4px;
+      font-size: 18px;
       font-weight: 700;
-      cursor: pointer;
-      transition: all 0.18s;
-      text-decoration: none;
-      white-space: nowrap;
+      color: var(--text);
     }
-    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 6px 18px rgba(91,92,230,0.22); }
-    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
-    .btn-soft { background: var(--primary-soft); color: var(--primary); }
-    .btn-soft:hover { filter: brightness(0.96); }
-    .btn-outline { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
-    .btn-outline:hover { background: var(--surface-soft); }
-    .btn-danger { background: var(--danger-soft); color: var(--danger); }
-    .btn-danger:hover { background: var(--danger); color: #fff; }
-    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 10px; }
-    .btn-block { width: 100%; padding: 13px; font-size: 15px; }
-    .err-msg { color: var(--danger); font-size: 13px; font-weight: 700; margin-top: 10px; min-height: 20px; }
 
-    /* Learnova-Style Shell */
-    .shell { display: none; min-height: 100vh; }
+    .login-desc {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .login-err {
+      min-height: 20px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .login-foot {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .login-foot a {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .login-foot a:hover { color: var(--text); }
+
+    /* ========== ADMIN SHELL ========== */
+    .shell {
+      display: none;
+      min-height: 100vh;
+    }
+
     .shell.active { display: flex; }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 40;
+    }
+
+    .drawer-backdrop.open { display: block; }
+
+    /* Sidebar */
     .sidebar {
-      width: 262px;
+      width: var(--sidebar-w);
+      flex-shrink: 0;
       background: var(--surface);
       border-left: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      padding: 22px 16px;
       position: sticky;
       top: 0;
       height: 100vh;
-      overflow-y: auto;
-      flex-shrink: 0;
+      z-index: 50;
     }
-    .sb-brand-row {
+
+    .sidebar-head {
+      height: var(--topbar-h);
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 4px 10px 20px;
-      margin-bottom: 10px;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .sb-logo-pill {
-      width: 40px; height: 40px; border-radius: 12px;
-      background: linear-gradient(135deg, #5B5CE6, #7C3AED);
-      color: #fff; font-weight: 900; font-size: 18px;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 6px 16px rgba(91,92,230,0.28);
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
     }
-    .sb-brand-txt { font-size: 21px; font-weight: 900; color: var(--text); line-height: 1.1; }
-    .sb-brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+
+    .sidebar-close {
+      display: none;
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-ctrl);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-group-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 10px 10px 4px;
+      letter-spacing: 0.02em;
+    }
 
     .nav-item {
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 11px;
-      padding: 11px 14px;
-      border-radius: 13px;
-      border: none;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-ctrl);
       background: transparent;
-      color: var(--text-sec);
+      color: var(--text-secondary);
       font-size: 13.5px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
-      margin-bottom: 4px;
       text-align: right;
-      transition: all 0.16s;
+      transition: background 0.12s, color 0.12s;
     }
-    .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.78; }
-    .nav-item:hover { background: var(--surface-soft); color: var(--text); }
-    .nav-item.active { background: var(--primary-soft); color: var(--primary); }
+
+    .nav-item svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      opacity: 0.78;
+    }
+
+    .nav-item:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: var(--accent-tint);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
     .nav-item.active svg { opacity: 1; }
 
-    .sb-profile {
-      margin-top: auto;
-      padding-top: 14px;
+    .sidebar-foot {
+      padding: 12px;
       border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .profile-card {
+
+    .actor-row {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px;
-      border-radius: 14px;
-      background: var(--bg);
-      margin-bottom: 10px;
+      gap: 9px;
+      min-width: 0;
     }
-    .avatar {
-      width: 38px; height: 38px; border-radius: 50%;
-      background: linear-gradient(135deg, #5B5CE6, #0EA5E9);
-      color: #fff; font-weight: 900; font-size: 14px;
-      display: flex; align-items: center; justify-content: center;
+
+    .actor-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-ctrl);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
     }
-    .role-tag {
-      display: inline-block; font-size: 10.5px; font-weight: 800;
-      padding: 1px 8px; border-radius: 99px;
-      background: var(--primary-soft); color: var(--primary);
-    }
-    .role-tag.admin { background: var(--emerald-soft); color: var(--emerald); }
 
-    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .actor-info { min-width: 0; flex: 1; }
+    .actor-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .actor-role {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .sidebar-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    /* Main Column */
+    .main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     .topbar {
+      height: var(--topbar-h);
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 16px 26px;
+      padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 20;
     }
-    .topbar-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .menu-toggle { display: none; }
-    .greeting-title { font-size: 19px; font-weight: 900; color: var(--text); line-height: 1.25; }
-    .greeting-sub { font-size: 12.5px; color: var(--text-muted); font-weight: 600; }
-    .topbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .content { padding: 24px 26px 40px; max-width: 1280px; width: 100%; margin: 0 auto; }
 
-    /* Learnova KPI Row */
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
-    .kpi-card {
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .topbar-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .page-period {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .menu-toggle {
+      display: none;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .content {
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ========== BUTTONS & INPUTS ========== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+
+    .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 12.5px; }
+    .btn-icon { width: 34px; height: 34px; padding: 0; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: transparent;
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border-color: var(--border);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-tint);
+      border-color: var(--danger);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-ctrl);
+      padding: 0 11px;
+      height: 36px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.12s;
+    }
+
+    .textarea {
+      height: auto;
+      min-height: 76px;
+      padding: 8px 11px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .input::placeholder, .textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .file-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      height: 36px;
+      padding: 0 11px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-ctrl);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .file-trigger:hover {
+      border-color: var(--accent);
+      background: var(--surface-subtle);
+    }
+
+    .file-trigger input[type="file"] { display: none; }
+    .file-trigger-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ========== FLAT HAIRLINE CARDS ========== */
+    .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: var(--radius-card);
       padding: 18px 20px;
-      box-shadow: var(--shadow-card);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ========== ANALYTICS HIERARCHY (1 HERO + 3 SECONDARY) ========== */
+    .kpi-hierarchy {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .hero-kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .hero-kpi-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero-kpi-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .hero-kpi-num {
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-top: 6px;
+    }
+
+    .hero-kpi-delta {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .delta-pos { color: var(--positive); font-weight: 700; }
+
+    .hero-kpi-subgrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sub-metric-lbl {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sub-metric-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .secondary-kpis {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sec-kpi {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 13px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
-    .kpi-label { font-size: 12.5px; color: var(--text-muted); font-weight: 700; }
-    .kpi-val { font-size: 28px; font-weight: 900; color: var(--text); line-height: 1.2; margin: 4px 0 2px; }
-    .kpi-sub { font-size: 11.5px; color: var(--emerald); font-weight: 700; }
-    .kpi-icon {
-      width: 46px; height: 46px; border-radius: 14px;
-      display: flex; align-items: center; justify-content: center;
+
+    .sec-kpi-lbl {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .sec-kpi-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sec-kpi-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
       flex-shrink: 0;
     }
-    .kpi-icon svg { width: 22px; height: 22px; }
 
-    /* Bento Grid */
-    .bento-top { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; margin-bottom: 18px; }
-    .bento-bot { display: grid; grid-template-columns: 1fr 0.72fr 1.35fr; gap: 18px; margin-bottom: 18px; }
-    .two-col { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px 22px;
-      box-shadow: var(--shadow-card);
-      margin-bottom: 18px;
+    .sec-kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.1;
     }
-    .bento-top .card, .bento-bot .card { margin-bottom: 0; }
-    .card-head {
+
+    .sparkline {
+      width: 56px;
+      height: 22px;
+      display: block;
+    }
+
+    /* Segmented Control */
+    .seg-control {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-ctrl);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      height: 26px;
+      padding: 0 10px;
+      border: none;
+      border-radius: var(--radius-tag);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* Chart Container & Floating Tooltip */
+    .chart-stage {
+      position: relative;
+      width: 100%;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-ctrl);
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      transform: translate(-50%, -115%);
+      transition: opacity 0.1s;
+      z-index: 15;
+    }
+
+    .chart-tooltip.show { opacity: 1; }
+
+    /* Two-column grids */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .split-col {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+    }
+
+    /* Precision horizontal bars */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bar-row-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
+      font-size: 13px;
+      margin-bottom: 5px;
     }
-    .card-title { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
 
-    /* Purple Highlight Card (exact Learnova style) */
-    .streak-card {
-      background: linear-gradient(155deg, #6366F1 0%, #5B5CE6 50%, #7C3AED 100%);
-      color: #fff;
-      border-radius: var(--radius);
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      box-shadow: 0 14px 32px rgba(91, 92, 230, 0.28);
-      position: relative;
+    .bar-row-name {
+      color: var(--text);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bar-row-val {
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .bar-track {
+      height: 5px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
       overflow: hidden;
     }
-    .streak-card::after {
-      content: ''; position: absolute; width: 140px; height: 140px;
-      border-radius: 50%; background: rgba(255,255,255,0.08);
-      top: -40px; left: -40px;
-    }
-    .streak-flame {
-      width: 56px; height: 56px; border-radius: 18px;
-      background: rgba(255,255,255,0.16);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 28px; margin: 10px 0 12px;
-    }
-    .streak-num { font-size: 34px; font-weight: 900; line-height: 1.1; }
-    .streak-lbl { font-size: 13px; opacity: 0.9; font-weight: 700; margin-top: 2px; }
-    .streak-foot { font-size: 11.5px; opacity: 0.8; margin-top: 10px; }
 
-    /* Donut Chart Layout */
-    .donut-wrap { display: flex; align-items: center; justify-content: space-around; gap: 16px; flex-wrap: wrap; }
-    .donut-svg-box { position: relative; width: 154px; height: 154px; }
-    .donut-center {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center;
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: var(--accent);
     }
-    .donut-legend { display: flex; flex-direction: column; gap: 10px; min-width: 145px; }
-    .legend-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; font-weight: 700; }
-    .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 6px; }
 
-    /* Progress Bars */
-    .prog-row { margin-bottom: 14px; }
-    .prog-row:last-child { margin-bottom: 0; }
-    .prog-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
-    .prog-track { height: 8px; border-radius: 99px; background: var(--surface-soft); overflow: hidden; }
-    .prog-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #5B5CE6, #0EA5E9); }
-
-    /* Segmented Pills */
-    .seg-pills { display: inline-flex; background: var(--surface-soft); padding: 3px; border-radius: 10px; gap: 2px; }
-    .seg-btn {
-      border: none; background: transparent; color: var(--text-muted);
-      font-size: 11.5px; font-weight: 800; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+    /* Clean Data Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
     }
-    .seg-btn.active { background: var(--surface); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
 
-    /* List Items */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .data-table th {
+      text-align: right;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .data-table td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    .data-table tr:last-child td { border-bottom: none; }
+
+    /* List Rows */
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-ctrl);
+      overflow: hidden;
+    }
+
     .list-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 14px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      margin-bottom: 10px;
-      background: var(--bg);
+      padding: 11px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .list-row:last-child { border-bottom: none; }
+    .list-row.selected { background: var(--accent-tint); }
+
+    .list-main { min-width: 0; flex: 1; }
+    .list-title-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       flex-wrap: wrap;
     }
-    .list-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-    .badge {
-      display: inline-block; padding: 2px 10px; border-radius: 99px;
-      font-size: 11px; font-weight: 800; background: var(--primary-soft); color: var(--primary); margin-left: 6px;
-    }
-    .badge.ok { background: var(--emerald-soft); color: var(--emerald); }
-    .badge.warn { background: var(--amber-soft); color: var(--amber); }
-    .badge.danger { background: var(--danger-soft); color: var(--danger); }
 
-    .perm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 8px; margin: 10px 0 16px; }
-    .perm-check {
-      display: flex; align-items: center; gap: 8px; padding: 10px 12px;
-      border: 1px solid var(--border-strong); border-radius: 12px;
-      background: var(--bg); font-size: 13px; font-weight: 700; cursor: pointer;
+    .list-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
     }
+
+    .list-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    /* Quiet Tag */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: var(--radius-tag);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .tag.accent {
+      border-color: transparent;
+      background: var(--accent-tint);
+      color: var(--accent);
+    }
+
+    .tag.danger {
+      border-color: transparent;
+      background: var(--danger-tint);
+      color: var(--danger);
+    }
+
+    .tag.ok { color: var(--positive); }
+    .tag.warn { color: var(--warn); }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
     .step-row {
-      display: grid; grid-template-columns: 140px 1fr auto; gap: 8px;
-      align-items: start; margin-bottom: 8px;
+      display: grid;
+      grid-template-columns: 140px 1fr auto;
+      gap: 8px;
+      align-items: start;
+      margin-bottom: 8px;
     }
-    .toast {
-      position: fixed; bottom: 22px; left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: #0F172A; color: #fff; padding: 11px 22px;
-      border-radius: 99px; font-size: 13.5px; font-weight: 700;
-      z-index: 9999; opacity: 0; transition: all 0.25s;
-    }
-    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
-    @media (max-width: 1100px) {
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .bento-top, .bento-bot, .two-col { grid-template-columns: 1fr; }
+    .perm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0;
     }
-    @media (max-width: 820px) {
-      .sidebar {
-        position: fixed; right: -280px; top: 0; bottom: 0; z-index: 60;
-        transition: right 0.25s; box-shadow: -10px 0 34px rgba(0,0,0,0.2);
+
+    .perm-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-ctrl);
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .perm-check input { accent-color: var(--accent); margin: 0; }
+
+    .empty-state {
+      padding: 20px 12px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .search-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .note-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+    }
+
+    /* Floating Toast (Shadow allowed: floats above page) */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: var(--text);
+      color: var(--surface);
+      padding: 9px 16px;
+      border-radius: var(--radius-ctrl);
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      transition: opacity 0.16s, transform 0.16s;
+      z-index: 100;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ========== RESPONSIVE (TABLET & MOBILE) ========== */
+    @media (max-width: 960px) {
+      .kpi-hierarchy, .two-col, .split-col, .form-grid-3 {
+        grid-template-columns: 1fr;
       }
-      .sidebar.open { right: 0; }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 264px;
+        transform: translateX(100%);
+        transition: transform 0.2s ease;
+        box-shadow: -8px 0 32px rgba(0, 0, 0, 0.22);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-close { display: inline-flex; }
       .menu-toggle { display: inline-flex; }
-      .topbar { padding: 12px 16px; }
-      .content { padding: 16px 14px 36px; }
-      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-      .kpi-card { padding: 14px; }
-      .kpi-val { font-size: 22px; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar { padding: 0 14px; }
+      .content { padding: 14px 14px 32px; gap: 12px; }
+      .card { padding: 14px; }
+      .hero-kpi { padding: 16px; }
+      .hero-kpi-num { font-size: 34px; }
+      .page-period { display: none; }
+      .form-grid, .perm-grid { grid-template-columns: 1fr; }
       .step-row { grid-template-columns: 1fr; }
+      .list-row { flex-direction: column; align-items: stretch; }
+      .list-actions { justify-content: flex-start; }
+      .hide-xs { display: none; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Login Screen -->
+  <!-- LOGIN SCREEN -->
   <div class="login-wrap" id="loginWrap">
-    <div class="login-card">
-      <div class="brand-logo-box"><div class="brand-word">معمار</div></div>
-      <div class="login-sub">بوابة الإدارة والتحليلات — دخول المالك والمشرفين</div>
-      <div class="field">
-        <label for="loginCode">كلمة مرور المالك أو كود دخول المشرف</label>
-        <input class="input" id="loginCode" type="password" placeholder="أدخل كود الدخول..." autocomplete="current-password" />
+    <div class="login-box">
+      <div class="login-brand">
+        <div class="brand-mark">م</div>
+        <div>
+          <div class="brand-name">معمار</div>
+          <div class="brand-sub">إدارة المنصة</div>
+        </div>
       </div>
-      <button class="btn btn-primary btn-block" id="loginBtn">دخول إلى لوحة الإدارة</button>
-      <div class="err-msg" id="loginErr"></div>
-      <div style="margin-top:18px;">
-        <a href="index.html" class="btn btn-outline btn-sm">← العودة إلى منصة معمار</a>
+      <h1 class="login-title">تسجيل الدخول</h1>
+      <p class="login-desc">أدخل رمز المالك أو كود المشرف للمتابعة.</p>
+      <div class="field">
+        <label for="loginCode">رمز الدخول</label>
+        <input class="input tnum" id="loginCode" type="password" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <div class="login-err" id="loginErr"></div>
+      <button class="btn btn-primary" id="loginBtn" style="width:100%;margin-top:6px;">دخول</button>
+      <div class="login-foot">
+        <span>الرمز الافتراضي: <span class="tnum">2026</span></span>
+        <a href="index.html">العودة للمنصة</a>
       </div>
     </div>
   </div>
 
-  <!-- Full-Page Learnova-Style Admin Shell -->
+  <!-- ADMIN SHELL -->
   <div class="shell" id="adminShell">
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
     <aside class="sidebar" id="sidebar">
-      <div class="sb-brand-row">
-        <div class="sb-logo-pill">م</div>
-        <div>
-          <div class="sb-brand-txt">معمار</div>
-          <div class="sb-brand-sub">لوحة التحكم الاحترافية</div>
-        </div>
-      </div>
-
-      <nav id="adminNav"></nav>
-
-      <div class="sb-profile">
-        <div class="profile-card">
-          <div class="avatar" id="actorAvatar">م</div>
-          <div style="min-width:0;">
-            <div style="font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="currentActorName">المالك</div>
-            <span class="role-tag" id="currentRoleBadge">المالك</span>
+      <div class="sidebar-head">
+        <div class="sidebar-brand">
+          <div class="brand-mark">م</div>
+          <div>
+            <div class="brand-name">معمار</div>
+            <div class="brand-sub">الإدارة</div>
           </div>
         </div>
-        <div style="display:flex;gap:6px;">
-          <a href="index.html" class="btn btn-soft btn-sm" style="flex:1;">المنصة ↗</a>
-          <button class="btn btn-outline btn-sm" id="logoutBtn" style="flex:1;">خروج</button>
+        <button class="sidebar-close" id="sidebarClose" aria-label="إغلاق القائمة">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="adminNav"></nav>
+
+      <div class="sidebar-foot">
+        <div class="actor-row">
+          <div class="actor-avatar" id="actorAvatar">ي</div>
+          <div class="actor-info">
+            <div class="actor-name" id="currentActorName">م. يمان دادوع</div>
+            <div class="actor-role" id="currentRoleBadge">المالك</div>
+          </div>
+        </div>
+        <div class="sidebar-actions">
+          <a href="index.html" class="btn btn-outline btn-sm">المنصة</a>
+          <button class="btn btn-outline btn-sm" id="logoutBtn">خروج</button>
         </div>
       </div>
     </aside>
@@ -453,17 +1128,22 @@
     <div class="main">
       <header class="topbar">
         <div class="topbar-right">
-          <button class="btn btn-outline btn-sm menu-toggle" id="menuToggle">☰</button>
-          <div>
-            <div class="greeting-title" id="pageTitle">مرحباً، المالك 👋</div>
-            <div class="greeting-sub" id="pageSub">إليك ملخص أداء وتفاعل منصة معمار اليوم</div>
+          <button class="btn btn-outline menu-toggle" id="menuToggle" aria-label="القائمة">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+          </button>
+          <div class="topbar-title-wrap">
+            <h1 class="page-title" id="pageTitle">الإحصائيات</h1>
+            <span class="page-period tnum" id="pageSub"></span>
           </div>
         </div>
         <div class="topbar-left">
-          <button class="btn btn-outline btn-sm" id="themeToggle">🌙 المظهر</button>
-          <a href="index.html" class="btn btn-primary btn-sm">معاينة الموقع ↗</a>
+          <button class="btn btn-outline btn-icon" id="themeToggle" title="تبديل المظهر" aria-label="تبديل المظهر">
+            <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <a href="index.html" class="btn btn-outline btn-sm hide-xs">معاينة الموقع</a>
         </div>
       </header>
+
       <main class="content" id="adminContent"></main>
     </div>
   </div>
@@ -482,19 +1162,30 @@
     add_courses: 'إضافة وتعديل الكورسات',
     delete_courses: 'حذف الكورسات',
     manage_programs: 'إدارة البرامج وخرائط التعلم',
-    manage_sections: 'إدارة الأقسام المخصّصة (مثل السكربتات)',
+    manage_sections: 'إدارة الأقسام المخصّصة',
     manage_ai_channels: 'إدارة أدوات الذكاء والقنوات',
     manage_announcements: 'إدارة الإعلانات والاقتراحات',
-    view_analytics: 'مشاهدة الإحصائيات والزيارات'
+    view_analytics: 'الاطلاع على الإحصائيات'
   };
 
   const SECTION_ICONS = {
-    code: '⚡ سكربتات وبلاجنز',
-    cube: '🧊 بلوكات ونماذج 3D',
-    book: '📚 كتب ومراجع PDF',
-    wrench: '🛠️ أدوات وإضافات',
-    briefcase: '💼 مشاريع وفرص عمل',
-    layers: '🗂️ قسم عام'
+    code: 'سكربتات وبلاجنز',
+    cube: 'بلوكات ونماذج 3D',
+    book: 'كتب ومراجع PDF',
+    wrench: 'أدوات وإضافات',
+    briefcase: 'مشاريع وفرص عمل',
+    layers: 'قسم عام'
+  };
+
+  const NAV_ICONS = {
+    analytics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>',
+    programs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 2.5 9 2.5 12 0v-5"/></svg>',
+    courses: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><polygon points="10 9 15 12 10 15 10 9"/></svg>',
+    sections: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    ai_channels: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>',
+    announcements: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+    team: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    security: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
   };
 
   let session = null;
@@ -508,25 +1199,48 @@
   let editingAdminId = null;
   let progStepsDraft = [];
 
+  function syncThemeIcon() {
+    const dark = document.documentElement.classList.contains('dark');
+    document.getElementById('themeIcon').innerHTML = dark
+      ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+      : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  }
+
   if (localStorage.getItem(THEME_KEY) === 'dark') document.documentElement.classList.add('dark');
+  syncThemeIcon();
+
   document.getElementById('themeToggle').addEventListener('click', () => {
     const dark = document.documentElement.classList.toggle('dark');
     localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+    syncThemeIcon();
   });
-  document.getElementById('menuToggle').addEventListener('click', () => {
-    document.getElementById('sidebar').classList.toggle('open');
-  });
+
+  function setDrawer(open) {
+    document.getElementById('sidebar').classList.toggle('open', open);
+    document.getElementById('drawerBackdrop').classList.toggle('open', open);
+  }
+  document.getElementById('menuToggle').addEventListener('click', () => setDrawer(true));
+  document.getElementById('sidebarClose').addEventListener('click', () => setDrawer(false));
+  document.getElementById('drawerBackdrop').addEventListener('click', () => setDrawer(false));
 
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2600);
+    clearTimeout(showToast._tid);
+    showToast._tid = setTimeout(() => t.classList.remove('show'), 2600);
   }
 
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function formatDateRange(days) {
+    const end = new Date();
+    const start = new Date(Date.now() - (days - 1) * 86400000);
+    const fmt = d => d.toLocaleDateString('ar-SY', { day: 'numeric', month: 'short' });
+    return `${fmt(start)} – ${fmt(end)} ${end.getFullYear()}`;
   }
 
   function loadAuth() {
@@ -566,7 +1280,7 @@
     try {
       const logs = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]');
       logs.unshift({
-        time: new Date().toLocaleString('ar-SY'),
+        time: new Date().toLocaleString('ar-SY', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
         actor: session ? session.name : 'النظام',
         role: session ? (session.role === 'owner' ? 'المالك' : 'مشرف') : '',
         action, target
@@ -581,20 +1295,19 @@
     return !!(session.perms && session.perms[perm]);
   }
 
-  // Login
   function attemptLogin() {
     const code = document.getElementById('loginCode').value.trim();
     const err = document.getElementById('loginErr');
     err.textContent = '';
-    if (!code) { err.textContent = 'يرجى إدخال كود الدخول'; return; }
+    if (!code) { err.textContent = 'يرجى إدخال رمز الدخول'; return; }
 
     const auth = loadAuth();
     if (code === auth.ownerPass) {
       session = { role: 'owner', id: 'owner', name: 'م. يمان دادوع', perms: {} };
     } else {
       const adm = (auth.admins || []).find(a => a.code === code);
-      if (!adm) { err.textContent = 'كود الدخول غير صحيح'; return; }
-      if (adm.disabled) { err.textContent = 'تم إيقاف هذا الحساب من قبل المالك'; return; }
+      if (!adm) { err.textContent = 'رمز الدخول غير صحيح'; return; }
+      if (adm.disabled) { err.textContent = 'هذا الحساب موقوف حالياً'; return; }
       session = { role: 'admin', id: adm.id, name: adm.name, perms: adm.perms || {} };
     }
 
@@ -602,9 +1315,7 @@
     document.getElementById('adminShell').classList.add('active');
     document.getElementById('currentActorName').textContent = session.name;
     document.getElementById('actorAvatar').textContent = session.name.trim().charAt(0) || 'م';
-    const badge = document.getElementById('currentRoleBadge');
-    badge.textContent = session.role === 'owner' ? 'المالك' : 'مشرف';
-    badge.className = 'role-tag' + (session.role === 'admin' ? ' admin' : '');
+    document.getElementById('currentRoleBadge').textContent = session.role === 'owner' ? 'المالك' : 'مشرف';
 
     if (can('view_analytics')) activeTab = 'analytics';
     else if (can('add_courses') || can('delete_courses')) activeTab = 'courses';
@@ -613,7 +1324,7 @@
     else if (can('manage_ai_channels')) activeTab = 'ai_channels';
     else activeTab = 'announcements';
 
-    logAudit('تسجيل دخول للوحة الإدارة', session.name);
+    logAudit('تسجيل دخول', session.name);
     renderNav();
     renderView();
   }
@@ -622,41 +1333,37 @@
   document.getElementById('loginCode').addEventListener('keydown', e => { if (e.key === 'Enter') attemptLogin(); });
   document.getElementById('logoutBtn').addEventListener('click', () => {
     session = null;
+    setDrawer(false);
     document.getElementById('loginCode').value = '';
     document.getElementById('adminShell').classList.remove('active');
     document.getElementById('loginWrap').style.display = 'flex';
   });
 
-  const NAV_ICONS = {
-    analytics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
-    programs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
-    courses: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3V9z"/></svg>',
-    sections: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
-    ai_channels: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10.7l-5.2 3.4L16.7 20 12 16.5 7.3 20l1.9-5.9L4 10.7l6.1-1.9z"/></svg>',
-    announcements: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
-    team: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-    security: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
-  };
-
   function renderNav() {
-    const items = [];
-    if (can('view_analytics')) items.push({ id: 'analytics', label: 'لوحة الإحصائيات' });
-    if (can('manage_programs')) items.push({ id: 'programs', label: 'البرامج وخرائط التعلم' });
-    if (can('add_courses') || can('delete_courses')) items.push({ id: 'courses', label: 'إدارة الكورسات' });
-    if (can('manage_sections')) items.push({ id: 'sections', label: 'الأقسام المخصّصة' });
-    if (can('manage_ai_channels')) items.push({ id: 'ai_channels', label: 'أدوات الذكاء والقنوات' });
-    if (can('manage_announcements')) items.push({ id: 'announcements', label: 'الإعلانات والاقتراحات' });
+    const mainItems = [];
+    if (can('view_analytics')) mainItems.push({ id: 'analytics', label: 'الإحصائيات' });
+    if (can('manage_programs')) mainItems.push({ id: 'programs', label: 'البرامج وخرائط التعلم' });
+    if (can('add_courses') || can('delete_courses')) mainItems.push({ id: 'courses', label: 'الكورسات' });
+    if (can('manage_sections')) mainItems.push({ id: 'sections', label: 'الأقسام المخصّصة' });
+    if (can('manage_ai_channels')) mainItems.push({ id: 'ai_channels', label: 'الذكاء والقنوات' });
+    if (can('manage_announcements')) mainItems.push({ id: 'announcements', label: 'الإعلانات والاقتراحات' });
+
+    const sysItems = [];
     if (session.role === 'owner') {
-      items.push({ id: 'team', label: 'المشرفون والصلاحيات' });
-      items.push({ id: 'security', label: 'الأمان والنسخ الاحتياطي' });
+      sysItems.push({ id: 'team', label: 'المشرفون والصلاحيات' });
+      sysItems.push({ id: 'security', label: 'الأمان والنسخ الاحتياطي' });
     }
 
     const nav = document.getElementById('adminNav');
-    nav.innerHTML = items.map(it => `
+    const renderList = arr => arr.map(it => `
       <button class="nav-item ${activeTab === it.id ? 'active' : ''}" data-nav="${it.id}">
         ${NAV_ICONS[it.id] || ''}<span>${it.label}</span>
       </button>
     `).join('');
+
+    nav.innerHTML =
+      `<div class="nav-group-lbl">المحتوى والبيانات</div>` + renderList(mainItems) +
+      (sysItems.length ? `<div class="nav-group-lbl" style="margin-top:8px;">النظام</div>` + renderList(sysItems) : '');
 
     nav.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => {
       activeTab = b.dataset.nav;
@@ -664,7 +1371,7 @@
       editingCourseId = null;
       editingAdminId = null;
       progStepsDraft = [];
-      document.getElementById('sidebar').classList.remove('open');
+      setDrawer(false);
       renderNav();
       renderView();
     }));
@@ -674,54 +1381,67 @@
     const el = document.getElementById('adminContent');
     const titleEl = document.getElementById('pageTitle');
     const subEl = document.getElementById('pageSub');
+
     if (activeTab === 'analytics') {
-      titleEl.textContent = 'مرحباً، ' + session.name + ' 👋';
-      subEl.textContent = 'ملخص زيارات ووصول وتفاعل منصة معمار';
+      titleEl.textContent = 'الإحصائيات';
+      subEl.textContent = formatDateRange(chartDays);
       renderAnalytics(el);
     } else if (activeTab === 'programs') {
       titleEl.textContent = 'البرامج وخرائط التعلم';
-      subEl.textContent = 'إضافة برامج جديدة وتعديل خرائط التعلم والروابط';
+      subEl.textContent = `${loadData().programs.length} برامج`;
       renderPrograms(el);
     } else if (activeTab === 'courses') {
-      titleEl.textContent = 'إدارة الكورسات';
-      subEl.textContent = 'إضافة وتعديل وتنظيم الكورسات حسب الصلاحيات';
+      titleEl.textContent = 'الكورسات';
+      subEl.textContent = `${loadData().courses.length} كورس`;
       renderCourses(el);
     } else if (activeTab === 'sections') {
-      titleEl.textContent = 'الأقسام المخصّصة الجديدة';
-      subEl.textContent = 'أنشئ أقساماً جديدة (سكربتات، بلوكات، كتب...) تظهر تلقائياً في المنصة';
+      titleEl.textContent = 'الأقسام المخصّصة';
+      subEl.textContent = `${(loadData().custom_sections || []).length} أقسام`;
       renderCustomSections(el);
     } else if (activeTab === 'ai_channels') {
       titleEl.textContent = 'أدوات الذكاء والقنوات';
-      subEl.textContent = 'تحديث أدوات الذكاء الاصطناعي والمراجع المعمارية';
+      subEl.textContent = `${loadData().ai_tools.length + loadData().channels.length} عنصر`;
       renderAiChannels(el);
     } else if (activeTab === 'announcements') {
-      titleEl.textContent = 'الإعلانات واقتراحات الطلاب';
-      subEl.textContent = 'إدارة شريط التنبيه العلوي ومراجعة مقترحات المحتوى';
+      titleEl.textContent = 'الإعلانات والاقتراحات';
+      subEl.textContent = `${(loadData().suggestions || []).length} اقتراح`;
       renderAnnouncements(el);
     } else if (activeTab === 'team') {
       titleEl.textContent = 'المشرفون والصلاحيات';
-      subEl.textContent = 'إضافة مشرفين بأكواد دخول خاصة وصلاحيات مخصّصة';
+      subEl.textContent = `${(loadAuth().admins || []).length} مشرف`;
       renderTeam(el);
     } else if (activeTab === 'security') {
       titleEl.textContent = 'الأمان والنسخ الاحتياطي';
-      subEl.textContent = 'تغيير كلمة مرور المالك وتصدير/استيراد قاعدة البيانات';
+      subEl.textContent = 'حساب المالك';
       renderSecurity(el);
     }
   }
 
-  // Smooth SVG Area Chart Builder (exact Learnova look!)
-  function buildAreaChartSvg(points) {
-    const W = 540, H = 195, padL = 34, padR = 16, padT = 18, padB = 30;
+  function buildSparkline(values) {
+    const pts = values.length >= 2 ? values : [0, 0];
+    const max = Math.max(1, ...pts);
+    const W = 56, H = 22, pad = 2;
+    const coords = pts.map((v, i) => {
+      const x = pad + (i * (W - pad * 2)) / (pts.length - 1);
+      const y = H - pad - (v / max) * (H - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    return `<svg class="sparkline" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+      <polyline fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${coords}" opacity="0.85"/>
+    </svg>`;
+  }
+
+  function buildLineChart(points) {
+    const W = 720, H = 210, padL = 34, padR = 14, padT = 16, padB = 28;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
-    const maxVal = Math.max(5, ...points.map(p => p.val));
+    const maxVal = Math.max(4, ...points.map(p => p.val));
     const coords = points.map((p, i) => {
       const x = padL + (points.length === 1 ? plotW / 2 : (i * plotW) / (points.length - 1));
       const y = padT + plotH - (p.val / maxVal) * plotH;
-      return { x, y, val: p.val, label: p.label };
+      return { x, y, val: p.val, label: p.label, fullDate: p.fullDate };
     });
 
-    // Smooth cubic bezier path
     let lineD = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
     for (let i = 0; i < coords.length - 1; i++) {
       const p0 = coords[i], p1 = coords[i + 1];
@@ -733,69 +1453,38 @@
     const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
       const y = padT + plotH - f * plotH;
       const v = Math.round(f * maxVal);
-      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="3 4" />
-              <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="10">${v}</text>`;
+      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1" />
+              <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="10.5" class="tnum">${v}</text>`;
     }).join('');
 
-    const step = Math.max(1, Math.ceil(coords.length / 6));
+    const step = Math.max(1, Math.ceil(coords.length / 7));
     const xLabels = coords.filter((_, i) => i % step === 0 || i === coords.length - 1).map(c =>
-      `<text x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--text-muted)" font-size="10">${c.label}</text>`
+      `<text x="${c.x.toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" class="tnum">${c.label}</text>`
     ).join('');
 
-    const dots = coords.map(c =>
-      `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#FFFFFF" stroke="#5B5CE6" stroke-width="2.5">
-         <title>${c.label}: ${c.val} زيارة</title>
-       </circle>`
-    ).join('');
+    const hitTargets = coords.map((c, idx) => `
+      <g class="chart-pt" data-pt="${idx}" style="cursor:pointer;">
+        <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="12" fill="transparent" />
+        <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.2" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" />
+      </g>
+    `).join('');
 
-    return `
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;overflow:visible;">
-        <defs>
-          <linearGradient id="mimarAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#5B5CE6" stop-opacity="0.30"/>
-            <stop offset="100%" stop-color="#5B5CE6" stop-opacity="0.01"/>
-          </linearGradient>
-        </defs>
-        ${gridLines}
-        <path d="${areaD}" fill="url(#mimarAreaGrad)" />
-        <path d="${lineD}" fill="none" stroke="#5B5CE6" stroke-width="2.8" stroke-linecap="round" />
-        ${dots}
-        ${xLabels}
-      </svg>
-    `;
-  }
-
-  // Animated SVG Donut Chart (exact Learnova ring style!)
-  function buildDonutSvg(segments, total) {
-    const r = 58, cx = 77, cy = 77, circ = 2 * Math.PI * r;
-    let offset = 0;
-    const sum = Math.max(1, total);
-    const arcs = segments.map(seg => {
-      const frac = seg.val / sum;
-      const dash = frac * circ;
-      const el = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${seg.color}" stroke-width="15"
-        stroke-dasharray="${dash.toFixed(1)} ${(circ - dash).toFixed(1)}"
-        stroke-dashoffset="${(-offset).toFixed(1)}" stroke-linecap="round"
-        transform="rotate(-90 ${cx} ${cy})" />`;
-      offset += dash;
-      return el;
-    }).join('');
-
-    return `
-      <div class="donut-svg-box">
-        <svg viewBox="0 0 154 154" style="width:154px;height:154px;">
-          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--surface-soft)" stroke-width="15" />
-          ${total > 0 ? arcs : ''}
+    return {
+      coords,
+      W, H,
+      svg: `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" id="visitsSvg">
+          ${gridLines}
+          <path d="${areaD}" fill="var(--accent)" fill-opacity="0.06" />
+          <path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" />
+          ${hitTargets}
+          ${xLabels}
         </svg>
-        <div class="donut-center">
-          <div style="font-size:24px;font-weight:900;color:var(--text);">${total}</div>
-          <div style="font-size:11px;color:var(--text-muted);font-weight:700;">إجمالي التفاعل</div>
-        </div>
-      </div>
-    `;
+      `
+    };
   }
 
-  // 1. ANALYTICS DASHBOARD
+  // 1. ANALYTICS DASHBOARD (Zero gradients, zero colored icon boxes, strict hierarchy)
   function renderAnalytics(el) {
     const data = loadData();
     const an = loadAnalytics();
@@ -809,17 +1498,27 @@
     const activeDays = Object.keys(an.dailyVisits || {}).filter(k => an.dailyVisits[k] > 0).length;
 
     const points = [];
+    let periodVisits = 0;
     for (let i = chartDays - 1; i >= 0; i--) {
       const d = new Date(Date.now() - i * 86400000);
       const k = d.toISOString().slice(0, 10);
-      points.push({ label: k.slice(5), val: (an.dailyVisits && an.dailyVisits[k]) || 0 });
+      const v = (an.dailyVisits && an.dailyVisits[k]) || 0;
+      periodVisits += v;
+      points.push({
+        label: k.slice(5),
+        fullDate: d.toLocaleDateString('ar-SY', { day: 'numeric', month: 'short', year: 'numeric' }),
+        val: v
+      });
     }
 
-    const donutSegments = [
-      { label: 'مشاهدات الكورسات', val: courseViewsSum, color: '#5B5CE6' },
-      { label: 'تصفح البرامج', val: progViewsSum, color: '#0EA5E9' },
-      { label: 'نقرات الأدوات والروابط', val: linkClicksSum, color: '#10B981' },
-      { label: 'عمليات البحث', val: searchesSum, color: '#F59E0B' }
+    const last7Vals = points.slice(-7).map(p => p.val);
+    const chartObj = buildLineChart(points);
+
+    const breakdown = [
+      { label: 'مشاهدات الكورسات', val: courseViewsSum },
+      { label: 'تصفح البرامج', val: progViewsSum },
+      { label: 'نقرات الأدوات والروابط', val: linkClicksSum },
+      { label: 'عمليات البحث', val: searchesSum }
     ];
 
     const topCourses = Object.entries(an.courseViews || {})
@@ -830,126 +1529,195 @@
       });
     const maxCourseV = Math.max(1, ...topCourses.map(x => x.cnt));
 
-    const topSearches = Object.entries(an.searches || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    const audits = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]').slice(0, 6);
+    const topSearches = Object.entries(an.searches || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const audits = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]').slice(0, 8);
 
     el.innerHTML = `
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label">إجمالي الزيارات</div>
-            <div class="kpi-val">${an.totalVisits || 0}</div>
-            <div class="kpi-sub">+${todayVisits} زيارة اليوم</div>
+      <div class="kpi-hierarchy">
+        <div class="hero-kpi">
+          <div class="hero-kpi-top">
+            <div>
+              <div class="hero-kpi-label">إجمالي الزيارات</div>
+              <div class="hero-kpi-num tnum">${(an.totalVisits || 0).toLocaleString('en-US')}</div>
+              <div class="hero-kpi-delta tnum">
+                <span class="delta-pos">+${todayVisits}</span>
+                <span>اليوم · ${periodVisits} خلال آخر ${chartDays} يوماً</span>
+              </div>
+            </div>
+            <div class="card-sub tnum">${formatDateRange(chartDays)}</div>
           </div>
-          <div class="kpi-icon" style="background:var(--primary-soft);color:var(--primary);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-          </div>
-        </div>
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label">الكورسات والبرامج</div>
-            <div class="kpi-val">${data.courses.length}</div>
-            <div class="kpi-sub">${data.programs.length} برامج • ${(data.custom_sections || []).length} أقسام مخصّصة</div>
-          </div>
-          <div class="kpi-icon" style="background:var(--sky-soft);color:var(--sky);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-          </div>
-        </div>
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label">إجمالي التفاعلات</div>
-            <div class="kpi-val">${totalEngage}</div>
-            <div class="kpi-sub">${courseViewsSum} مشاهدة • ${linkClicksSum} نقرة</div>
-          </div>
-          <div class="kpi-icon" style="background:var(--amber-soft);color:var(--amber);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          </div>
-        </div>
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label">عمليات البحث الذكي</div>
-            <div class="kpi-val">${searchesSum}</div>
-            <div class="kpi-sub">${Object.keys(an.searches || {}).length} كلمة بحث فريدة</div>
-          </div>
-          <div class="kpi-icon" style="background:var(--emerald-soft);color:var(--emerald);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          </div>
-        </div>
-      </div>
-
-      <div class="bento-top">
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">📈 نظرة عامة على الزيارات والوصول</div>
-            <div class="seg-pills">
-              <button class="seg-btn ${chartDays === 7 ? 'active' : ''}" data-days="7">7 أيام</button>
-              <button class="seg-btn ${chartDays === 14 ? 'active' : ''}" data-days="14">14 يوماً</button>
-              <button class="seg-btn ${chartDays === 30 ? 'active' : ''}" data-days="30">30 يوماً</button>
+          <div class="hero-kpi-subgrid">
+            <div>
+              <div class="sub-metric-lbl">زيارات اليوم</div>
+              <div class="sub-metric-val tnum">${todayVisits}</div>
+            </div>
+            <div>
+              <div class="sub-metric-lbl">أيام النشاط المسجّلة</div>
+              <div class="sub-metric-val tnum">${activeDays}</div>
             </div>
           </div>
-          ${buildAreaChartSvg(points)}
         </div>
 
-        <div class="card">
-          <div class="card-head"><div class="card-title">🎯 توزيع التفاعل حسب الأقسام</div></div>
-          <div class="donut-wrap">
-            ${buildDonutSvg(donutSegments, totalEngage)}
-            <div class="donut-legend">
-              ${donutSegments.map(s => {
-                const pct = totalEngage > 0 ? Math.round((s.val / totalEngage) * 100) : 0;
-                return `<div class="legend-row">
-                  <span><span class="legend-dot" style="background:${s.color}"></span>${s.label}</span>
-                  <span style="color:var(--text-muted);">${pct}%</span>
-                </div>`;
-              }).join('')}
+        <div class="secondary-kpis">
+          <div class="sec-kpi">
+            <div>
+              <div class="sec-kpi-lbl">المحتوى التعليمي</div>
+              <div class="sec-kpi-meta tnum">${data.programs.length} برامج · ${(data.custom_sections || []).length} أقسام مخصّصة</div>
+            </div>
+            <div class="sec-kpi-right">
+              <div class="sec-kpi-val tnum">${data.courses.length}</div>
+            </div>
+          </div>
+
+          <div class="sec-kpi">
+            <div>
+              <div class="sec-kpi-lbl">إجمالي التفاعلات</div>
+              <div class="sec-kpi-meta tnum">${courseViewsSum} مشاهدة · ${linkClicksSum} نقرة</div>
+            </div>
+            <div class="sec-kpi-right">
+              ${buildSparkline(last7Vals)}
+              <div class="sec-kpi-val tnum">${totalEngage}</div>
+            </div>
+          </div>
+
+          <div class="sec-kpi">
+            <div>
+              <div class="sec-kpi-lbl">عمليات البحث</div>
+              <div class="sec-kpi-meta tnum">${Object.keys(an.searches || {}).length} كلمة فريدة</div>
+            </div>
+            <div class="sec-kpi-right">
+              <div class="sec-kpi-val tnum">${searchesSum}</div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="bento-bot">
-        <div class="card">
-          <div class="card-head"><div class="card-title">🔥 أكثر الكورسات مشاهدة</div></div>
-          ${topCourses.length ? topCourses.map(c => `
-            <div class="prog-row">
-              <div class="prog-top">
-                <span>${esc(c.name)}</span>
-                <span style="color:var(--primary);">${c.cnt}</span>
-              </div>
-              <div class="prog-track"><div class="prog-fill" style="width:${Math.round((c.cnt / maxCourseV) * 100)}%"></div></div>
-            </div>
-          `).join('') : '<p style="color:var(--text-muted);font-size:13px;">تظهر هنا أكثر الكورسات مشاهدة تلقائياً عند تصفح الطلاب للمنصة.</p>'}
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">الزيارات اليومية</div>
+            <div class="card-sub tnum">${formatDateRange(chartDays)}</div>
+          </div>
+          <div class="seg-control">
+            <button class="seg-btn ${chartDays === 7 ? 'active' : ''}" data-days="7">7 أيام</button>
+            <button class="seg-btn ${chartDays === 14 ? 'active' : ''}" data-days="14">14 يوماً</button>
+            <button class="seg-btn ${chartDays === 30 ? 'active' : ''}" data-days="30">30 يوماً</button>
+          </div>
         </div>
+        <div class="chart-stage" id="chartStage">
+          ${chartObj.svg}
+          <div class="chart-tooltip tnum" id="chartTooltip"></div>
+        </div>
+      </div>
 
-        <div class="streak-card">
-          <div style="font-size:12.5px;font-weight:800;opacity:0.9;">نشاط المنصة المستمر</div>
-          <div class="streak-flame">🔥</div>
-          <div class="streak-num">${activeDays}</div>
-          <div class="streak-lbl">${activeDays === 1 ? 'يوم نشط' : 'أيام نشطة'}</div>
-          <div class="streak-foot">${data.ai_tools.length} أدوات ذكاء • ${data.channels.length} مراجع</div>
+      <div class="split-col">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">توزيع التفاعل</div>
+            <div class="card-sub tnum">الإجمالي: ${totalEngage}</div>
+          </div>
+          <div class="bar-list">
+            ${breakdown.map(b => {
+              const pct = totalEngage > 0 ? Math.round((b.val / totalEngage) * 100) : 0;
+              return `
+                <div>
+                  <div class="bar-row-head">
+                    <span class="bar-row-name">${b.label}</span>
+                    <span class="bar-row-val tnum">${b.val} (${pct}%)</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
         </div>
 
         <div class="card">
           <div class="card-head">
-            <div class="card-title">🔍 كلمات البحث وسجل الإدارة</div>
-            <button class="btn btn-outline btn-sm" id="resetStatsBtn">تصفير الإحصائيات</button>
+            <div class="card-title">أكثر الكورسات مشاهدة</div>
+            <div class="card-sub">الأعلى تفاعلاً</div>
           </div>
-          ${topSearches.length ? `
-            <div style="margin-bottom:12px;">
-              ${topSearches.map(([q, cnt]) => `<span class="badge">${esc(q)} (${cnt})</span>`).join('')}
+          ${topCourses.length ? `
+            <div class="bar-list">
+              ${topCourses.map(c => `
+                <div>
+                  <div class="bar-row-head">
+                    <span class="bar-row-name">${esc(c.name)}</span>
+                    <span class="bar-row-val tnum">${c.cnt}</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.round((c.cnt / maxCourseV) * 100)}%"></div></div>
+                </div>
+              `).join('')}
             </div>
-          ` : ''}
-          ${audits.length ? audits.map(a => `
-            <div class="list-row" style="padding:8px 12px;margin-bottom:6px;">
-              <div>
-                <div style="font-size:12.5px;font-weight:800;">${esc(a.action)}: ${esc(a.target)}</div>
-                <div class="list-meta">${esc(a.actor)} (${esc(a.role)}) • ${esc(a.time)}</div>
-              </div>
-            </div>
-          `).join('') : '<p style="color:var(--text-muted);font-size:13px;">لا توجد أنشطة مسجلة بعد.</p>'}
+          ` : '<div class="empty-state">لا توجد مشاهدات مسجّلة للكورسات بعد.</div>'}
         </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">سجل العمليات وكلمات البحث</div>
+            <div class="card-sub">آخر الأنشطة الإدارية في اللوحة</div>
+          </div>
+          <button class="btn btn-outline btn-sm" id="resetStatsBtn">تصفير الإحصائيات</button>
+        </div>
+
+        ${topSearches.length ? `
+          <div class="search-chips">
+            ${topSearches.map(([q, cnt]) => `<span class="tag tnum">${esc(q)} · ${cnt}</span>`).join('')}
+          </div>
+        ` : ''}
+
+        ${audits.length ? `
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>العملية</th>
+                  <th>العنصر</th>
+                  <th>المسؤول</th>
+                  <th>الوقت</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${audits.map(a => `
+                  <tr>
+                    <td style="font-weight:600;">${esc(a.action)}</td>
+                    <td style="color:var(--text-secondary);">${esc(a.target)}</td>
+                    <td><span class="tag">${esc(a.actor)}</span></td>
+                    <td class="tnum" style="color:var(--text-muted);white-space:nowrap;">${esc(a.time)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : '<div class="empty-state">لا توجد عمليات مسجّلة بعد.</div>'}
       </div>
     `;
+
+    // Interactive floating chart tooltip
+    const stage = document.getElementById('chartStage');
+    const tip = document.getElementById('chartTooltip');
+    const svg = document.getElementById('visitsSvg');
+    if (stage && tip && svg) {
+      svg.querySelectorAll('.chart-pt').forEach(g => {
+        const showPt = () => {
+          const idx = parseInt(g.dataset.pt, 10);
+          const pt = chartObj.coords[idx];
+          if (!pt) return;
+          const rect = svg.getBoundingClientRect();
+          const px = (pt.x / chartObj.W) * rect.width;
+          const py = (pt.y / chartObj.H) * rect.height;
+          tip.innerHTML = `<strong>${pt.val}</strong> زيارة · ${pt.fullDate}`;
+          tip.style.left = Math.max(60, Math.min(rect.width - 60, px)) + 'px';
+          tip.style.top = py + 'px';
+          tip.classList.add('show');
+        };
+        g.addEventListener('mouseenter', showPt);
+        g.addEventListener('click', showPt);
+      });
+      stage.addEventListener('mouseleave', () => tip.classList.remove('show'));
+    }
 
     el.querySelectorAll('[data-days]').forEach(b => b.addEventListener('click', () => {
       chartDays = parseInt(b.dataset.days, 10);
@@ -980,54 +1748,75 @@
     el.innerHTML = `
       <div class="card">
         <div class="card-head">
-          <div class="card-title">${editObj ? 'تعديل البرنامج: ' + esc(editObj.name) : '➕ إضافة برنامج معماري جديد'}</div>
+          <div class="card-title">${editObj ? 'تعديل البرنامج: ' + esc(editObj.name) : 'إضافة برنامج معماري جديد'}</div>
           ${editObj ? '<button class="btn btn-outline btn-sm" id="cancelEditProg">إلغاء التعديل</button>' : ''}
         </div>
         <div class="form-grid">
-          <div class="field"><label>اسم البرنامج (مثال: SketchUp أو Blender)</label><input class="input" id="pName" value="${esc(editObj ? editObj.name : '')}" /></div>
-          <div class="field"><label>الوصف المختصر</label><input class="input" id="pSub" value="${esc(editObj ? editObj.subtitle : '')}" /></div>
-          <div class="field"><label>رابط صورة الغلاف (اختياري)</label><input class="input" id="pCover" value="${esc(editObj ? editObj.cover : '')}" placeholder="https://... أو ارفع صورة" /></div>
-          <div class="field"><label>أو ارفع صورة غلاف من جهازك</label><input class="input" id="pCoverFile" type="file" accept="image/*" /></div>
-        </div>
-        <div class="field"><label>كلمات البحث المفتاحية (عربي وإنجليزي)</label><input class="input" id="pKeywords" value="${esc(editObj ? editObj.keywords : '')}" placeholder="سكتش اب sketchup نمذجة..." /></div>
-
-        <div class="field">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-            <label style="margin:0;">خطوات خريطة التعلم (يمكن تضمين رابط بصيغة [[اضغط هنا||https://...]])</label>
-            <button class="btn btn-soft btn-sm" id="addStepRowBtn" type="button">+ إضافة خطوة</button>
-          </div>
-          <div id="stepsBox">
-            ${progStepsDraft.map((st, idx) => `
-              <div class="step-row">
-                <input class="input" data-step-lbl="${idx}" value="${esc(st.label)}" placeholder="مثال: أولاً" />
-                <textarea class="textarea" style="min-height:54px;" data-step-txt="${idx}" placeholder="شرح الخطوة...">${esc(st.text)}</textarea>
-                <button class="btn btn-danger btn-sm" data-del-step="${idx}" type="button">حذف</button>
-              </div>
-            `).join('')}
+          <div class="field"><label>اسم البرنامج</label><input class="input" id="pName" value="${esc(editObj ? editObj.name : '')}" placeholder="مثال: SketchUp أو Blender" /></div>
+          <div class="field"><label>الوصف المختصر</label><input class="input" id="pSub" value="${esc(editObj ? editObj.subtitle : '')}" placeholder="النمذجة ثلاثية الأبعاد..." /></div>
+          <div class="field"><label>رابط صورة الغلاف (اختياري)</label><input class="input" id="pCover" value="${esc(editObj ? editObj.cover : '')}" placeholder="https://..." /></div>
+          <div class="field">
+            <label>رفع صورة غلاف من جهازك</label>
+            <label class="file-trigger">
+              <span class="file-trigger-name" id="pCoverFileName">اختر صورة (JPG / PNG)</span>
+              <span class="tag">استعراض</span>
+              <input id="pCoverFile" type="file" accept="image/*" />
+            </label>
           </div>
         </div>
 
-        <div class="field"><label>ملاحظة خريطة التعلم (اختياري)</label><textarea class="textarea" id="pNote">${esc(editObj && editObj.roadmap ? editObj.roadmap.note : '')}</textarea></div>
-        <button class="btn btn-primary" id="saveProgBtn">${editObj ? 'حفظ تعديلات البرنامج' : 'إضافة البرنامج للمنصة'}</button>
+        <div class="form-stack">
+          <div class="field"><label>كلمات البحث المفتاحية (عربي وإنجليزي)</label><input class="input" id="pKeywords" value="${esc(editObj ? editObj.keywords : '')}" placeholder="سكتش اب sketchup نمذجة..." /></div>
+
+          <div class="field">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+              <label style="margin:0;">خطوات خريطة التعلم (لتضمين رابط: [[النص||https://...]])</label>
+              <button class="btn btn-outline btn-sm" id="addStepRowBtn" type="button">إضافة خطوة</button>
+            </div>
+            <div id="stepsBox">
+              ${progStepsDraft.map((st, idx) => `
+                <div class="step-row">
+                  <input class="input" data-step-lbl="${idx}" value="${esc(st.label)}" placeholder="مثال: أولاً" />
+                  <textarea class="textarea" style="min-height:48px;" data-step-txt="${idx}" placeholder="شرح الخطوة...">${esc(st.text)}</textarea>
+                  <button class="btn btn-danger btn-sm" data-del-step="${idx}" type="button">حذف</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="field"><label>ملاحظة خريطة التعلم (اختياري)</label><textarea class="textarea" id="pNote">${esc(editObj && editObj.roadmap ? editObj.roadmap.note : '')}</textarea></div>
+        </div>
+
+        <div class="form-footer">
+          <button class="btn btn-primary" id="saveProgBtn">${editObj ? 'حفظ التعديلات' : 'إضافة البرنامج'}</button>
+        </div>
       </div>
 
       <div class="card">
-        <div class="card-head"><div class="card-title">البرامج الحالية (${data.programs.length})</div></div>
-        ${data.programs.map(p => {
-          const cnt = data.courses.filter(c => c.track === p.id).length;
-          return `
-            <div class="list-row">
-              <div>
-                <strong>${esc(p.name)}</strong> <span class="badge">${cnt} كورسات</span>
-                <div class="list-meta">${esc(p.subtitle)}</div>
+        <div class="card-head">
+          <div class="card-title">البرامج الحالية</div>
+          <span class="card-sub tnum">${data.programs.length} برامج</span>
+        </div>
+        <div class="list-stack">
+          ${data.programs.map(p => {
+            const cnt = data.courses.filter(c => c.track === p.id).length;
+            return `
+              <div class="list-row">
+                <div class="list-main">
+                  <div class="list-title-line">
+                    <span class="list-title">${esc(p.name)}</span>
+                    <span class="tag tnum">${cnt} كورسات</span>
+                  </div>
+                  <div class="list-meta">${esc(p.subtitle)}</div>
+                </div>
+                <div class="list-actions">
+                  <button class="btn btn-outline btn-sm" data-edit-prog="${esc(p.id)}">تعديل</button>
+                  <button class="btn btn-danger btn-sm" data-del-prog="${esc(p.id)}">حذف</button>
+                </div>
               </div>
-              <div style="display:flex;gap:6px;">
-                <button class="btn btn-soft btn-sm" data-edit-prog="${esc(p.id)}">تعديل</button>
-                <button class="btn btn-danger btn-sm" data-del-prog="${esc(p.id)}">حذف</button>
-              </div>
-            </div>
-          `;
-        }).join('')}
+            `;
+          }).join('')}
+        </div>
       </div>
     `;
 
@@ -1056,6 +1845,7 @@
     document.getElementById('pCoverFile').addEventListener('change', e => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
+      document.getElementById('pCoverFileName').textContent = f.name;
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
@@ -1100,8 +1890,8 @@
         showToast('تم تحديث البرنامج');
       } else {
         d.programs.push({ id: 'prog_' + Date.now().toString(36), name, subtitle, cover, keywords, roadmap: { steps, note } });
-        logAudit('إضافة برنامج جديد', name);
-        showToast('تمت إضافة البرنامج بنجاح');
+        logAudit('إضافة برنامج', name);
+        showToast('تمت إضافة البرنامج');
       }
       saveData(d);
       editingProgramId = null; progStepsDraft = [];
@@ -1143,7 +1933,7 @@
       ${canAdd ? `
       <div class="card">
         <div class="card-head">
-          <div class="card-title">${editObj ? 'تعديل الكورس: ' + esc(editObj.title) : '➕ إضافة كورس جديد'}</div>
+          <div class="card-title">${editObj ? 'تعديل الكورس: ' + esc(editObj.title) : 'إضافة كورس جديد'}</div>
           ${editObj ? '<button class="btn btn-outline btn-sm" id="cancelEditCourse">إلغاء التعديل</button>' : ''}
         </div>
         <div class="form-grid">
@@ -1155,6 +1945,7 @@
             </select>
           </div>
           <div class="field"><label>رابط يوتيوب (قائمة تشغيل أو قناة @handle)</label><input class="input" id="cUrl" value="${esc(editObj ? editObj.url : '')}" placeholder="https://youtube.com/playlist?list=..." /></div>
+          <div class="field"><label>رابط إضافي (تيليغرام / ملفات — اختياري)</label><input class="input" id="cExtraUrl" value="${esc(editObj && editObj.extraLink ? editObj.extraLink.url : '')}" /></div>
           <div class="field">
             <label>المستوى</label>
             <select class="select" id="cLevel">${['مبتدئ', 'متوسط', 'متقدم'].map(l => `<option ${editObj && editObj.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -1163,37 +1954,44 @@
             <label>اللغة</label>
             <select class="select" id="cLang">${['عربي', 'إنجليزي'].map(l => `<option ${editObj && editObj.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
           </div>
-          <div class="field"><label>رابط إضافي (قناة تيليغرام الكورس - اختياري)</label><input class="input" id="cExtraUrl" value="${esc(editObj && editObj.extraLink ? editObj.extraLink.url : '')}" /></div>
         </div>
         <div class="field"><label>وصف الكورس</label><textarea class="textarea" id="cDesc">${esc(editObj ? editObj.desc : '')}</textarea></div>
-        <button class="btn btn-primary" id="saveCourseBtn">${editObj ? 'حفظ التعديلات' : 'إضافة الكورس'}</button>
+        <div class="form-footer">
+          <button class="btn btn-primary" id="saveCourseBtn">${editObj ? 'حفظ التعديلات' : 'إضافة الكورس'}</button>
+        </div>
       </div>` : ''}
 
       <div class="card">
         <div class="card-head">
-          <div class="card-title">قائمة الكورسات (${filtered.length})</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input class="input" id="courseSearchInp" value="${esc(courseSearchQ)}" placeholder="بحث في الكورسات..." style="width:200px;padding:7px 12px;" />
-            <select class="select" id="filterTrackSel" style="width:auto;min-width:165px;padding:7px 12px;">
+          <div class="card-title">قائمة الكورسات <span class="card-sub tnum">(${filtered.length})</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;width:auto;max-width:100%;">
+            <input class="input" id="courseSearchInp" value="${esc(courseSearchQ)}" placeholder="بحث في الكورسات..." style="width:190px;height:32px;" />
+            <select class="select" id="filterTrackSel" style="width:165px;height:32px;">
               <option value="all">جميع البرامج</option>
               ${data.programs.map(p => `<option value="${esc(p.id)}" ${courseFilterTrack === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
             </select>
           </div>
         </div>
-        ${filtered.map(c => `
-          <div class="list-row">
-            <div>
-              <strong>${esc(c.title)}</strong>
-              <span class="badge">${esc(c.trackName)}</span>
-              <span class="badge ok">${esc(c.level)}</span>
-              <div class="list-meta">${esc((c.desc || '').slice(0, 95))}</div>
-            </div>
-            <div style="display:flex;gap:6px;">
-              ${canAdd ? `<button class="btn btn-soft btn-sm" data-edit-c="${esc(c.id)}">تعديل</button>` : ''}
-              ${canDel ? `<button class="btn btn-danger btn-sm" data-del-c="${esc(c.id)}">حذف</button>` : ''}
-            </div>
+        ${filtered.length ? `
+          <div class="list-stack">
+            ${filtered.map(c => `
+              <div class="list-row">
+                <div class="list-main">
+                  <div class="list-title-line">
+                    <span class="list-title">${esc(c.title)}</span>
+                    <span class="tag">${esc(c.trackName)}</span>
+                    <span class="tag">${esc(c.level)}</span>
+                  </div>
+                  <div class="list-meta">${esc((c.desc || '').slice(0, 100))}</div>
+                </div>
+                <div class="list-actions">
+                  ${canAdd ? `<button class="btn btn-outline btn-sm" data-edit-c="${esc(c.id)}">تعديل</button>` : ''}
+                  ${canDel ? `<button class="btn btn-danger btn-sm" data-del-c="${esc(c.id)}">حذف</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
           </div>
-        `).join('')}
+        ` : '<div class="empty-state">لا توجد كورسات مطابقة للبحث.</div>'}
       </div>
     `;
 
@@ -1265,8 +2063,8 @@
 
     el.innerHTML = `
       <div class="card">
-        <div class="card-head"><div class="card-title">➕ إنشاء قسم رئيسي جديد (سكربتات، بلوكات، كتب، إضافات...)</div></div>
-        <div class="form-grid">
+        <div class="card-head"><div class="card-title">إنشاء قسم رئيسي جديد</div></div>
+        <div class="form-grid-3">
           <div class="field"><label>اسم القسم الكامل</label><input class="input" id="secTitle" placeholder="مثال: سكربتات البرامج" /></div>
           <div class="field"><label>الاسم المختصر (للهاتف)</label><input class="input" id="secShort" placeholder="مثال: السكربتات" /></div>
           <div class="field">
@@ -1274,51 +2072,76 @@
             <select class="select" id="secIcon">${Object.entries(SECTION_ICONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
           </div>
         </div>
-        <div class="field"><label>وصف القسم</label><input class="input" id="secSub" placeholder="وصف مختصر يظهر أعلى القسم للطلاب" /></div>
-        <button class="btn btn-primary" id="addSecBtn">إنشاء القسم وإضافته للمنصة</button>
+        <div class="field"><label>وصف القسم</label><input class="input" id="secSub" placeholder="وصف مختصر يظهر أعلى القسم" /></div>
+        <div class="form-footer">
+          <button class="btn btn-primary" id="addSecBtn">إنشاء القسم</button>
+        </div>
       </div>
 
       <div class="card">
-        <div class="card-head"><div class="card-title">الأقسام المخصّصة الحالية (${sections.length})</div></div>
-        ${sections.length ? sections.map(s => `
-          <div class="list-row" style="${activeSec && activeSec.id === s.id ? 'border-color:var(--primary);' : ''}">
-            <div>
-              <strong>${esc(s.title)}</strong>
-              <span class="badge">${(s.items || []).length} عنصر</span>
-              <span class="badge ${s.hidden ? 'warn' : 'ok'}">${s.hidden ? 'مخفي مؤقتاً' : 'ظاهر للمستخدمين'}</span>
-              <div class="list-meta">${esc(s.subtitle)}</div>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button class="btn btn-soft btn-sm" data-open-sec="${esc(s.id)}">إدارة المحتوى</button>
-              <button class="btn btn-outline btn-sm" data-vis-sec="${esc(s.id)}">${s.hidden ? 'إظهار' : 'إخفاء'}</button>
-              <button class="btn btn-danger btn-sm" data-del-sec="${esc(s.id)}">حذف</button>
-            </div>
+        <div class="card-head">
+          <div class="card-title">الأقسام المخصّصة</div>
+          <span class="card-sub tnum">${sections.length} أقسام</span>
+        </div>
+        ${sections.length ? `
+          <div class="list-stack">
+            ${sections.map(s => `
+              <div class="list-row ${activeSec && activeSec.id === s.id ? 'selected' : ''}">
+                <div class="list-main">
+                  <div class="list-title-line">
+                    <span class="list-title">${esc(s.title)}</span>
+                    <span class="tag tnum">${(s.items || []).length} عنصر</span>
+                    <span class="tag ${s.hidden ? 'warn' : 'ok'}">${s.hidden ? 'مخفي' : 'ظاهر'}</span>
+                  </div>
+                  <div class="list-meta">${esc(s.subtitle)}</div>
+                </div>
+                <div class="list-actions">
+                  <button class="btn btn-outline btn-sm" data-open-sec="${esc(s.id)}">المحتوى</button>
+                  <button class="btn btn-outline btn-sm" data-vis-sec="${esc(s.id)}">${s.hidden ? 'إظهار' : 'إخفاء'}</button>
+                  <button class="btn btn-danger btn-sm" data-del-sec="${esc(s.id)}">حذف</button>
+                </div>
+              </div>
+            `).join('')}
           </div>
-        `).join('') : '<p style="color:var(--text-muted);font-size:13.5px;">لا توجد أقسام مخصّصة بعد.</p>'}
+        ` : '<div class="empty-state">لا توجد أقسام مخصّصة بعد.</div>'}
       </div>
 
       ${activeSec ? `
       <div class="card">
-        <div class="card-head"><div class="card-title">📦 محتوى قسم: ${esc(activeSec.title)}</div></div>
+        <div class="card-head">
+          <div class="card-title">عناصر قسم: ${esc(activeSec.title)}</div>
+          <span class="card-sub tnum">${(activeSec.items || []).length} عنصر</span>
+        </div>
         <div class="form-grid">
-          <div class="field"><label>اسم السكربت / العنصر</label><input class="input" id="itTitle" placeholder="مثال: FloorGenerator" /></div>
+          <div class="field"><label>اسم العنصر / السكربت</label><input class="input" id="itTitle" placeholder="مثال: FloorGenerator" /></div>
           <div class="field"><label>البرنامج / التصنيف</label><input class="input" id="itCat" placeholder="مثال: 3ds Max أو AutoCAD" /></div>
-          <div class="field"><label>الوسم (اختياري)</label><input class="input" id="itBadge" placeholder="مثال: مجاني • v2.1" /></div>
+          <div class="field"><label>الوسم (اختياري)</label><input class="input" id="itBadge" placeholder="مثال: مجاني · v2.1" /></div>
           <div class="field"><label>رابط التحميل أو الموقع</label><input class="input" id="itUrl" placeholder="https://..." /></div>
         </div>
         <div class="field"><label>الشرح والفائدة</label><textarea class="textarea" id="itDesc"></textarea></div>
-        <button class="btn btn-primary" id="addItemBtn" style="margin-bottom:16px;">+ إضافة عنصر</button>
+        <div class="form-footer" style="margin-bottom:14px;">
+          <button class="btn btn-primary" id="addItemBtn">إضافة عنصر</button>
+        </div>
 
-        ${(activeSec.items || []).map(it => `
-          <div class="list-row">
-            <div>
-              <strong>${esc(it.title)}</strong> <span class="badge">${esc(it.category)}</span>
-              ${it.badge ? `<span class="badge ok">${esc(it.badge)}</span>` : ''}
-              <div class="list-meta">${esc(it.desc)}</div>
-            </div>
-            <button class="btn btn-danger btn-sm" data-del-item="${esc(it.id)}">حذف</button>
+        ${(activeSec.items || []).length ? `
+          <div class="list-stack">
+            ${(activeSec.items || []).map(it => `
+              <div class="list-row">
+                <div class="list-main">
+                  <div class="list-title-line">
+                    <span class="list-title">${esc(it.title)}</span>
+                    <span class="tag">${esc(it.category)}</span>
+                    ${it.badge ? `<span class="tag">${esc(it.badge)}</span>` : ''}
+                  </div>
+                  <div class="list-meta">${esc(it.desc)}</div>
+                </div>
+                <div class="list-actions">
+                  <button class="btn btn-danger btn-sm" data-del-item="${esc(it.id)}">حذف</button>
+                </div>
+              </div>
+            `).join('')}
           </div>
-        `).join('')}
+        ` : '<div class="empty-state">لا توجد عناصر في هذا القسم بعد.</div>'}
       </div>` : ''}
     `;
 
@@ -1385,28 +2208,64 @@
     el.innerHTML = `
       <div class="two-col">
         <div class="card">
-          <div class="card-head"><div class="card-title">✨ أدوات الذكاء الاصطناعي (${data.ai_tools.length})</div></div>
-          <div class="field"><label>اسم الأداة</label><input class="input" id="aiTitle" /></div>
-          <div class="form-grid">
-            <div class="field"><label>التصنيف</label><input class="input" id="aiCat" placeholder="توليد صور معمارية" /></div>
-            <div class="field"><label>التسعير</label><input class="input" id="aiPrice" value="باقة مجانية" /></div>
+          <div class="card-head">
+            <div class="card-title">أدوات الذكاء الاصطناعي</div>
+            <span class="card-sub tnum">${data.ai_tools.length}</span>
           </div>
-          <div class="field"><label>الرابط</label><input class="input" id="aiUrl" placeholder="https://..." /></div>
-          <div class="field"><label>الوصف</label><input class="input" id="aiDesc" /></div>
-          <button class="btn btn-primary btn-sm" id="addAiBtn" style="margin-bottom:14px;">+ إضافة أداة</button>
-          ${data.ai_tools.map(t => `<div class="list-row"><div><strong>${esc(t.title)}</strong> <span class="badge">${esc(t.category)}</span></div><button class="btn btn-danger btn-sm" data-del-ai="${esc(t.id)}">حذف</button></div>`).join('')}
+          <div class="form-stack" style="margin-bottom:14px;">
+            <div class="field"><label>اسم الأداة</label><input class="input" id="aiTitle" /></div>
+            <div class="form-grid" style="margin-bottom:0;">
+              <div class="field"><label>التصنيف</label><input class="input" id="aiCat" placeholder="توليد صور معمارية" /></div>
+              <div class="field"><label>التسعير</label><input class="input" id="aiPrice" value="باقة مجانية" /></div>
+            </div>
+            <div class="field"><label>الرابط</label><input class="input" id="aiUrl" placeholder="https://..." /></div>
+            <div class="field"><label>الوصف</label><input class="input" id="aiDesc" /></div>
+            <div><button class="btn btn-primary btn-sm" id="addAiBtn">إضافة أداة</button></div>
+          </div>
+          <div class="list-stack">
+            ${data.ai_tools.map(t => `
+              <div class="list-row">
+                <div class="list-main">
+                  <div class="list-title-line">
+                    <span class="list-title">${esc(t.title)}</span>
+                    <span class="tag">${esc(t.category)}</span>
+                  </div>
+                </div>
+                <button class="btn btn-danger btn-sm" data-del-ai="${esc(t.id)}">حذف</button>
+              </div>
+            `).join('')}
+          </div>
         </div>
+
         <div class="card">
-          <div class="card-head"><div class="card-title">📚 القنوات والمراجع (${data.channels.length})</div></div>
-          <div class="field"><label>اسم القناة أو الموقع</label><input class="input" id="chTitle" /></div>
-          <div class="field"><label>النوع</label><input class="input" id="chType" value="موقع معماري" /></div>
-          <div class="field"><label>الرابط</label><input class="input" id="chUrl" placeholder="https://..." /></div>
-          <div class="field"><label>الوصف</label><input class="input" id="chDesc" /></div>
-          <button class="btn btn-primary btn-sm" id="addChBtn" style="margin-bottom:14px;">+ إضافة مرجع</button>
-          ${data.channels.map(c => `<div class="list-row"><div><strong>${esc(c.title)}</strong> <span class="badge">${esc(c.type)}</span></div><button class="btn btn-danger btn-sm" data-del-ch="${esc(c.id)}">حذف</button></div>`).join('')}
+          <div class="card-head">
+            <div class="card-title">القنوات والمراجع</div>
+            <span class="card-sub tnum">${data.channels.length}</span>
+          </div>
+          <div class="form-stack" style="margin-bottom:14px;">
+            <div class="field"><label>اسم القناة أو الموقع</label><input class="input" id="chTitle" /></div>
+            <div class="field"><label>النوع</label><input class="input" id="chType" value="موقع معماري" /></div>
+            <div class="field"><label>الرابط</label><input class="input" id="chUrl" placeholder="https://..." /></div>
+            <div class="field"><label>الوصف</label><input class="input" id="chDesc" /></div>
+            <div><button class="btn btn-primary btn-sm" id="addChBtn">إضافة مرجع</button></div>
+          </div>
+          <div class="list-stack">
+            ${data.channels.map(c => `
+              <div class="list-row">
+                <div class="list-main">
+                  <div class="list-title-line">
+                    <span class="list-title">${esc(c.title)}</span>
+                    <span class="tag">${esc(c.type)}</span>
+                  </div>
+                </div>
+                <button class="btn btn-danger btn-sm" data-del-ch="${esc(c.id)}">حذف</button>
+              </div>
+            `).join('')}
+          </div>
         </div>
       </div>
     `;
+
     document.getElementById('addAiBtn').addEventListener('click', () => {
       const title = document.getElementById('aiTitle').value.trim();
       const url = document.getElementById('aiUrl').value.trim();
@@ -1434,31 +2293,40 @@
     el.innerHTML = `
       <div class="two-col">
         <div class="card">
-          <div class="card-head"><div class="card-title">📢 شريط الإعلان العلوي في المنصة</div></div>
+          <div class="card-head"><div class="card-title">شريط الإعلان العلوي</div></div>
           <div class="field">
             <label>نص الإعلان (اتركه فارغاً لإخفاء الشريط)</label>
-            <textarea class="textarea" id="annText" placeholder="مثال: تم إضافة قسم سكربتات البرامج المجانية لطلاب العمارة!">${esc(data.announcement || '')}</textarea>
+            <textarea class="textarea" id="annText" placeholder="مثال: تم إضافة قسم سكربتات البرامج المجانية...">${esc(data.announcement || '')}</textarea>
           </div>
-          <button class="btn btn-primary" id="saveAnnBtn">حفظ ونشر الإعلان</button>
+          <div class="form-footer">
+            <button class="btn btn-primary" id="saveAnnBtn">حفظ الإعلان</button>
+          </div>
         </div>
         <div class="card">
-          <div class="card-head"><div class="card-title">💡 اقتراحات المحتوى من الطلاب (${sug.length})</div></div>
-          ${sug.length ? sug.map((s, idx) => `
-            <div class="list-row">
-              <div>
-                <strong>${esc(s.title || s.name || 'اقتراح')}</strong>
-                <div class="list-meta">${esc(s.url || s.note || '')}</div>
-              </div>
-              <button class="btn btn-danger btn-sm" data-del-sug="${idx}">حذف</button>
+          <div class="card-head">
+            <div class="card-title">اقتراحات الطلاب</div>
+            <span class="card-sub tnum">${sug.length}</span>
+          </div>
+          ${sug.length ? `
+            <div class="list-stack">
+              ${sug.map((s, idx) => `
+                <div class="list-row">
+                  <div class="list-main">
+                    <div class="list-title">${esc(s.title || s.name || 'اقتراح')}</div>
+                    <div class="list-meta">${esc(s.url || s.note || '')}</div>
+                  </div>
+                  <button class="btn btn-danger btn-sm" data-del-sug="${idx}">حذف</button>
+                </div>
+              `).join('')}
             </div>
-          `).join('') : '<p style="color:var(--text-muted);font-size:13.5px;">لا توجد اقتراحات جديدة حالياً.</p>'}
+          ` : '<div class="empty-state">لا توجد اقتراحات جديدة حالياً.</div>'}
         </div>
       </div>
     `;
     document.getElementById('saveAnnBtn').addEventListener('click', () => {
       const d = loadData();
       d.announcement = document.getElementById('annText').value.trim();
-      saveData(d); logAudit('تحديث شريط الإعلان', d.announcement || 'إخفاء'); showToast('تم تحديث الإعلان');
+      saveData(d); logAudit('تحديث الإعلان', d.announcement || 'إخفاء'); showToast('تم تحديث الإعلان');
     });
     el.querySelectorAll('[data-del-sug]').forEach(b => b.addEventListener('click', () => {
       const d = loadData();
@@ -1476,21 +2344,21 @@
     el.innerHTML = `
       <div class="card">
         <div class="card-head">
-          <div class="card-title">${editAdm ? 'تعديل صلاحيات المشرف: ' + esc(editAdm.name) : '➕ إضافة مشرف جديد وتحديد صلاحياته'}</div>
+          <div class="card-title">${editAdm ? 'تعديل صلاحيات المشرف: ' + esc(editAdm.name) : 'إضافة مشرف جديد'}</div>
           ${editAdm ? '<button class="btn btn-outline btn-sm" id="cancelEditAdm">إلغاء</button>' : ''}
         </div>
         <div class="form-grid">
           <div class="field"><label>اسم المشرف</label><input class="input" id="admName" value="${esc(editAdm ? editAdm.name : '')}" placeholder="مثال: م. أحمد" /></div>
           <div class="field">
-            <label>كود الدخول الخاص به</label>
+            <label>كود الدخول الخاص</label>
             <div style="display:flex;gap:6px;">
-              <input class="input" id="admCode" value="${esc(editAdm ? editAdm.code : '')}" placeholder="MIMAR-4821" />
-              <button class="btn btn-soft btn-sm" id="genCodeBtn" type="button">توليد</button>
+              <input class="input tnum" id="admCode" value="${esc(editAdm ? editAdm.code : '')}" placeholder="MIMAR-4821" />
+              <button class="btn btn-outline" id="genCodeBtn" type="button">توليد</button>
             </div>
           </div>
         </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:4px;">
-          <span style="font-size:13px;font-weight:800;">الصلاحيات المسموحة:</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span style="font-size:12.5px;font-weight:700;color:var(--text-secondary);">الصلاحيات المسموحة</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-outline btn-sm" type="button" data-preset="add_only">إضافة كورسات فقط</button>
             <button class="btn btn-outline btn-sm" type="button" data-preset="editor">إضافة وحذف كورسات</button>
@@ -1503,30 +2371,41 @@
             return `<label class="perm-check"><input type="checkbox" data-perm="${k}" ${checked ? 'checked' : ''} /><span>${lbl}</span></label>`;
           }).join('')}
         </div>
-        <button class="btn btn-primary" id="saveAdmBtn">${editAdm ? 'حفظ تعديلات المشرف' : 'إضافة المشرف وحفظ الكود'}</button>
+        <div class="form-footer">
+          <button class="btn btn-primary" id="saveAdmBtn">${editAdm ? 'حفظ التعديلات' : 'إضافة المشرف'}</button>
+        </div>
       </div>
 
       <div class="card">
-        <div class="card-head"><div class="card-title">فريق المشرفين (${admins.length})</div></div>
-        ${admins.length ? admins.map(a => {
-          const pList = Object.entries(a.perms || {}).filter(([, v]) => v).map(([k]) => PERM_LABELS[k] || k);
-          return `
-            <div class="list-row">
-              <div>
-                <strong>${esc(a.name)}</strong>
-                <span class="badge ${a.disabled ? 'danger' : 'ok'}">${a.disabled ? 'موقوف' : 'نشط'}</span>
-                <span class="badge">الكود: ${esc(a.code)}</span>
-                <div class="list-meta">${pList.length ? pList.join(' • ') : 'لا توجد صلاحيات'}</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button class="btn btn-soft btn-sm" data-copy-code="${esc(a.code)}">نسخ الكود</button>
-                <button class="btn btn-outline btn-sm" data-edit-adm="${esc(a.id)}">تعديل الصلاحيات</button>
-                <button class="btn btn-outline btn-sm" data-toggle-adm="${esc(a.id)}">${a.disabled ? 'تفعيل' : 'إيقاف'}</button>
-                <button class="btn btn-danger btn-sm" data-del-adm="${esc(a.id)}">حذف</button>
-              </div>
-            </div>
-          `;
-        }).join('') : '<p style="color:var(--text-muted);font-size:13.5px;">لا يوجد مشرفون حالياً — يمكنك إضافة مشرفين وتخصيص صلاحية كل منهم بدقة.</p>'}
+        <div class="card-head">
+          <div class="card-title">فريق المشرفين</div>
+          <span class="card-sub tnum">${admins.length}</span>
+        </div>
+        ${admins.length ? `
+          <div class="list-stack">
+            ${admins.map(a => {
+              const pList = Object.entries(a.perms || {}).filter(([, v]) => v).map(([k]) => PERM_LABELS[k] || k);
+              return `
+                <div class="list-row">
+                  <div class="list-main">
+                    <div class="list-title-line">
+                      <span class="list-title">${esc(a.name)}</span>
+                      <span class="tag ${a.disabled ? 'danger' : 'ok'}">${a.disabled ? 'موقوف' : 'نشط'}</span>
+                      <span class="tag tnum">${esc(a.code)}</span>
+                    </div>
+                    <div class="list-meta">${pList.length ? pList.join(' · ') : 'بدون صلاحيات'}</div>
+                  </div>
+                  <div class="list-actions">
+                    <button class="btn btn-outline btn-sm" data-copy-code="${esc(a.code)}">نسخ الكود</button>
+                    <button class="btn btn-outline btn-sm" data-edit-adm="${esc(a.id)}">تعديل</button>
+                    <button class="btn btn-outline btn-sm" data-toggle-adm="${esc(a.id)}">${a.disabled ? 'تفعيل' : 'إيقاف'}</button>
+                    <button class="btn btn-danger btn-sm" data-del-adm="${esc(a.id)}">حذف</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : '<div class="empty-state">لا يوجد مشرفون حالياً.</div>'}
       </div>
     `;
 
@@ -1559,11 +2438,11 @@
       if (editAdm) {
         const idx = a.admins.findIndex(x => x.id === editAdm.id);
         if (idx >= 0) a.admins[idx] = { ...a.admins[idx], name, code, perms };
-        logAudit('تعديل صلاحيات مشرف', name);
+        logAudit('تعديل مشرف', name);
         showToast('تم تحديث المشرف');
       } else {
         a.admins.push({ id: 'adm_' + Date.now().toString(36), name, code, perms, disabled: false });
-        logAudit('إضافة مشرف جديد', name);
+        logAudit('إضافة مشرف', name);
         showToast('تمت إضافة المشرف');
       }
       saveAuth(a); editingAdminId = null; renderView();
@@ -1595,26 +2474,30 @@
     el.innerHTML = `
       <div class="two-col">
         <div class="card">
-          <div class="card-head"><div class="card-title">🔑 تغيير كلمة مرور المالك</div></div>
-          <div class="field"><label>كلمة المرور الحالية</label><input class="input" id="oldPass" type="password" /></div>
-          <div class="field"><label>كلمة المرور الجديدة</label><input class="input" id="newPass" type="password" /></div>
-          <div class="field"><label>تأكيد كلمة المرور الجديدة</label><input class="input" id="confirmPass" type="password" /></div>
-          <button class="btn btn-primary" id="changePassBtn">تحديث كلمة المرور</button>
+          <div class="card-head"><div class="card-title">تغيير رمز دخول المالك</div></div>
+          <div class="form-stack">
+            <div class="field"><label>الرمز الحالي</label><input class="input" id="oldPass" type="password" /></div>
+            <div class="field"><label>الرمز الجديد</label><input class="input" id="newPass" type="password" /></div>
+            <div class="field"><label>تأكيد الرمز الجديد</label><input class="input" id="confirmPass" type="password" /></div>
+          </div>
+          <div class="form-footer">
+            <button class="btn btn-primary" id="changePassBtn">تحديث الرمز</button>
+          </div>
         </div>
         <div class="card">
-          <div class="card-head"><div class="card-title">💾 النسخ الاحتياطي واستعادة البيانات</div></div>
-          <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:16px;">
-            احتفظ بنسخة احتياطية كاملة لجميع البرامج والكورسات والأقسام المخصّصة بصيغة JSON، أو استعدها في أي وقت.
+          <div class="card-head"><div class="card-title">النسخ الاحتياطي واستعادة البيانات</div></div>
+          <p style="font-size:13px;color:var(--text-secondary);margin:0 0 14px;">
+            تصدير كامل البرامج والكورسات والأقسام المخصّصة بصيغة JSON، أو استعادتها لاحقاً.
           </p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
-            <button class="btn btn-primary btn-sm" id="exportJsonBtn">⬇ تصدير نسخة احتياطية</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+            <button class="btn btn-primary btn-sm" id="exportJsonBtn">تصدير نسخة JSON</button>
             <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-              ⬆ استيراد نسخة JSON
+              استيراد نسخة JSON
               <input type="file" id="importJsonFile" accept=".json" style="display:none;" />
             </label>
           </div>
-          <div style="padding:12px 14px;border-radius:14px;background:var(--primary-soft);color:var(--primary);font-size:12.5px;font-weight:700;">
-            ☁️ البنية جاهزة للخطوة القادمة: ربط Supabase للمزامنة السحابية الحية لكل الزوار والمشرفين.
+          <div class="note-box">
+            البنية جاهزة للربط المباشر مع Supabase للمزامنة السحابية الحية بين الموقع وتطبيق الأندرويد.
           </div>
         </div>
       </div>
@@ -1624,11 +2507,11 @@
       const newP = document.getElementById('newPass').value.trim();
       const confP = document.getElementById('confirmPass').value.trim();
       const a = loadAuth();
-      if (oldP !== a.ownerPass) { showToast('كلمة المرور الحالية غير صحيحة'); return; }
-      if (newP.length < 4) { showToast('كلمة المرور يجب أن تكون 4 أحرف على الأقل'); return; }
-      if (newP !== confP) { showToast('تأكيد كلمة المرور غير متطابق'); return; }
+      if (oldP !== a.ownerPass) { showToast('الرمز الحالي غير صحيح'); return; }
+      if (newP.length < 4) { showToast('الرمز يجب أن يكون 4 أحرف على الأقل'); return; }
+      if (newP !== confP) { showToast('تأكيد الرمز غير متطابق'); return; }
       a.ownerPass = newP; saveAuth(a); localStorage.setItem('arch_aleppo_v41_pin', newP);
-      logAudit('تغيير كلمة مرور المالك', 'تم التحديث'); showToast('تم تحديث كلمة المرور بنجاح');
+      logAudit('تغيير رمز المالك', 'تم التحديث'); showToast('تم تحديث الرمز بنجاح');
       document.getElementById('oldPass').value = ''; document.getElementById('newPass').value = ''; document.getElementById('confirmPass').value = '';
     });
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
