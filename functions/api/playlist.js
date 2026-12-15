@@ -1,8 +1,10 @@
-const HEADERS = {
-  'Content-Type': 'application/json; charset=utf-8',
-  'Cache-Control': 'public, max-age=3600',
-  'Access-Control-Allow-Origin': '*'
-};
+function makeHeaders(hasData) {
+  return {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': hasData ? 'public, max-age=3600' : 'no-store',
+    'Access-Control-Allow-Origin': '*'
+  };
+}
 
 const YT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
 
@@ -181,14 +183,14 @@ export async function onRequestGet(context) {
 
   if (listId && /^[A-Za-z0-9_-]+$/.test(listId)) {
     const videos = await fetchPlaylistVideos(listId);
-    return new Response(JSON.stringify({ listId, count: videos.length, videos }), { headers: HEADERS });
+    return new Response(JSON.stringify({ listId, count: videos.length, videos }), { headers: makeHeaders(videos.length > 0) });
   }
 
   if (channel && /^@[A-Za-z0-9_.-]+$/.test(channel)) {
     const videos = await fetchChannelVideos(channel);
     const sections = classifyVideosIntoSections(videos);
-    return new Response(JSON.stringify({ channel, count: videos.length, sections, videos }), { headers: HEADERS });
+    return new Response(JSON.stringify({ channel, count: videos.length, sections, videos }), { headers: makeHeaders(videos.length > 0) });
   }
 
-  return new Response(JSON.stringify({ error: 'Missing list or channel parameter', videos: [] }), { status: 400, headers: HEADERS });
+  return new Response(JSON.stringify({ error: 'Missing list or channel parameter', videos: [] }), { status: 400, headers: makeHeaders(false) });
 }
