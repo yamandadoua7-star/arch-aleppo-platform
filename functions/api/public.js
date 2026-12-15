@@ -14,6 +14,6 @@ export async function onRequestGet({ env }) {
       updatedAt: row ? row.updated_at : null
     }, 200, { 'Cache-Control': 'public, max-age=30, s-maxage=60' });
   } catch (err) {
-    return jsonRes({ configured: true, data: null, error: 'DB_UNAVAILABLE' }, 200);
+    return jsonRes({ configured: true, data: null, error: 'DB_UNAVAILABLE', detail: String(err && err.message || '').slice(0, 180) }, 200);
   }
 }

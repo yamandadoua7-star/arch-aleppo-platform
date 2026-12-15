@@ -82,7 +82,7 @@ export async function onRequestPost({ request, env }) {
       { 'Set-Cookie': buildSessionCookie(token) }
     );
   } catch (err) {
-    return jsonRes({ error: 'تعذر الاتصال بقاعدة البيانات' }, 500);
+    return jsonRes({ error: 'تعذر الاتصال بقاعدة البيانات: ' + String(err && err.message || '').slice(0, 120) }, 500);
   }
 }
 
