@@ -1,0 +1,10 @@
+{
+  "name": "معمار حلب — منصة الهندسة المعمارية",
+  "short_name": "معمار حلب",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F8F9FC",
+  "theme_color": "#4F46E5",
+  "lang": "ar",
+  "dir": "rtl"
+}
