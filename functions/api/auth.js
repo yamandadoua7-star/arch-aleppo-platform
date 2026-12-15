@@ -33,15 +33,14 @@ export async function onRequestPost({ request, env }) {
     return jsonRes({ error: 'يرجى إدخال رمز الدخول' }, 400);
   }
 
-  const ipHash = await hashIp(request, cfg.secret);
-  const bucket = `login:${ipHash}`;
-  const rl = await checkRateLimit(env, bucket, 5, 900); // 5 attempts per 15 min
-  if (!rl.allowed) {
-    const mins = Math.max(1, Math.ceil((rl.retryAfter || 60) / 60));
-    return jsonRes({ error: `تم تجاوز عدد المحاولات المسموحة. حاول مجدداً بعد ${mins} دقيقة.` }, 429);
-  }
-
   try {
+    const ipHash = await hashIp(request, cfg.secret);
+    const bucket = `login:${ipHash}`;
+    const rl = await checkRateLimit(env, bucket, 5, 900); // 5 attempts per 15 min
+    if (!rl.allowed) {
+      const mins = Math.max(1, Math.ceil((rl.retryAfter || 60) / 60));
+      return jsonRes({ error: `تم تجاوز عدد المحاولات المسموحة. حاول مجدداً بعد ${mins} دقيقة.` }, 429);
+    }
     await ensureOwnerExists(env);
     const users = await sbFetch(env, 'admin_users?select=id,role,name,code_hash,code_salt,perms,disabled');
     let matched = null;

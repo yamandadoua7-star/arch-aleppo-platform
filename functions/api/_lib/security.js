@@ -159,8 +159,8 @@ export async function sbFetch(env, path, opts = {}) {
   if (!cfg.configured) throw new Error('BACKEND_NOT_CONFIGURED');
   const headers = {
     'apikey': cfg.key,
-    'Authorization': `Bearer ${cfg.key}`,
     'Content-Type': 'application/json',
+    ...(cfg.key.startsWith('eyJ') ? { 'Authorization': `Bearer ${cfg.key}` } : {}),
     ...(opts.headers || {})
   };
   const res = await fetch(`${cfg.url}/rest/v1/${path}`, {
