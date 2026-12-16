@@ -3234,7 +3234,7 @@
     });
 
     window.__mimarHandleBack = function() {
-      const openModalEl = document.querySelector('.modal-backdrop.open, .search-overlay.open');
+      const openModalEl = document.querySelector('.dock-menu-backdrop.open, .modal-backdrop.open, .search-overlay.open');
       if (openModalEl) {
         openModalEl.classList.remove('open');
         return true;
@@ -3382,8 +3382,18 @@
       tapCount++; clearTimeout(tapTimer); tapTimer = setTimeout(() => { tapCount = 0; }, 1600);
       if (tapCount >= 5) { tapCount = 0; openAdminPanel(); }
     }
-    document.getElementById('desktopBrand').addEventListener('click', handleSecretTap);
-    document.getElementById('mobileBrand').addEventListener('click', handleSecretTap);
+    ['desktopBrand', 'mobileBrand'].forEach(bid => {
+      const bEl = document.getElementById(bid);
+      if (!bEl) return;
+      bEl.style.touchAction = 'manipulation';
+      bEl.addEventListener('click', handleSecretTap);
+      let lpTimer = null;
+      bEl.addEventListener('touchstart', () => {
+        clearTimeout(lpTimer);
+        lpTimer = setTimeout(() => { openAdminPanel(); }, 1500);
+      }, { passive: true });
+      ['touchend', 'touchcancel', 'touchmove'].forEach(ev => bEl.addEventListener(ev, () => clearTimeout(lpTimer), { passive: true }));
+    });
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a' || e.key === 'ش')) { e.preventDefault(); openAdminPanel(); }
       if (e.key === 'Escape') closeSearchOverlay();
@@ -4076,7 +4086,8 @@
   let lastTouchEnd = 0;
   document.addEventListener('touchend', e => {
     const now = Date.now();
-    if (now - lastTouchEnd <= 280 && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) {
+    const inBrand = e.target && e.target.closest && e.target.closest('#mobileBrand, #desktopBrand');
+    if (now - lastTouchEnd <= 280 && !inBrand && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) {
       e.preventDefault();
     }
     lastTouchEnd = now;
@@ -4213,5 +4224,62 @@
     </div>
   </div>
 
+
+<script>
+(function() {
+  const backdrop = document.getElementById('dockMenuBackdrop');
+  const sheet = backdrop && backdrop.querySelector('.dock-menu-sheet');
+  if (!backdrop || !sheet) return;
+  let startY = 0, curDy = 0, startTime = 0, dragging = false;
+
+  sheet.addEventListener('touchstart', (e) => {
+    if (!backdrop.classList.contains('open') || !e.touches || e.touches.length !== 1) return;
+    if (sheet.scrollTop > 2) return;
+    startY = e.touches[0].clientY;
+    startTime = Date.now();
+    curDy = 0;
+    dragging = true;
+    sheet.style.transition = 'none';
+  }, { passive: true });
+
+  sheet.addEventListener('touchmove', (e) => {
+    if (!dragging || !e.touches || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy > 0) {
+      curDy = dy;
+      sheet.style.transform = 'translateY(' + dy + 'px)';
+      if (e.cancelable) e.preventDefault();
+    } else {
+      curDy = 0;
+      sheet.style.transform = '';
+    }
+  }, { passive: false });
+
+  const finishDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    const dt = Date.now() - startTime;
+    sheet.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
+    if (curDy > 75 || (curDy > 32 && dt < 240)) {
+      sheet.style.transform = 'translateY(100%)';
+      setTimeout(() => {
+        backdrop.classList.remove('open');
+        sheet.style.transition = '';
+        sheet.style.transform = '';
+      }, 210);
+    } else {
+      sheet.style.transform = 'translateY(0)';
+      setTimeout(() => {
+        sheet.style.transition = '';
+        sheet.style.transform = '';
+      }, 220);
+    }
+    curDy = 0;
+  };
+
+  sheet.addEventListener('touchend', finishDrag, { passive: true });
+  sheet.addEventListener('touchcancel', finishDrag, { passive: true });
+})();
+</script>
 </body>
 </html>
