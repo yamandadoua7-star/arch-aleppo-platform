@@ -3196,18 +3196,65 @@
 
     /* Suggest */
     document.getElementById('openSuggestBtn').addEventListener('click', () => openModal('suggestModal'));
-    document.getElementById('submitSuggestBtn').addEventListener('click', () => {
+    document.getElementById('submitSuggestBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('submitSuggestBtn');
       const title = document.getElementById('sugTitle').value.trim();
       const url = document.getElementById('sugUrl').value.trim();
       const type = document.getElementById('sugType').value;
       const note = document.getElementById('sugNote').value.trim();
-      if (!title || !url) return showToast('يرجى إدخال الاسم والرابط');
-      appData.suggestions = appData.suggestions || [];
-      appData.suggestions.unshift({ id: 'sug_' + Date.now(), type, title, url, note, date: new Date().toLocaleDateString('ar') });
-      persistData();
-      document.getElementById('sugTitle').value = ''; document.getElementById('sugUrl').value = ''; document.getElementById('sugNote').value = '';
-      closeModal('suggestModal'); showToast('تم إرسال اقتراحك بنجاح');
+      if (title.length < 2) return showToast('يرجى إدخال اسم الاقتراح');
+      btn.disabled = true;
+      const origTxt = btn.textContent;
+      btn.textContent = 'جاري الإرسال...';
+      try {
+        const res = await fetch('/api/suggest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ title, url, type, note })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(data.error || 'تعذر إرسال الاقتراح حالياً، حاول مجدداً');
+          return;
+        }
+        appData.suggestions = appData.suggestions || [];
+        appData.suggestions.unshift({ id: 'sug_' + Date.now(), type, title, url, note, date: new Date().toLocaleDateString('ar') });
+        document.getElementById('sugTitle').value = '';
+        document.getElementById('sugUrl').value = '';
+        document.getElementById('sugNote').value = '';
+        closeModal('suggestModal');
+        showToast('تم إرسال اقتراحك للإدارة بنجاح');
+      } catch {
+        showToast('تعذر الاتصال بالخادم، تحقق من الإنترنت');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origTxt;
+      }
     });
+
+    window.__mimarHandleBack = function() {
+      const openModalEl = document.querySelector('.modal-backdrop.open, .search-overlay.open');
+      if (openModalEl) {
+        openModalEl.classList.remove('open');
+        return true;
+      }
+      if (state.activeCourseId) {
+        state.activeCourseId = null;
+        render();
+        return true;
+      }
+      if (state.activeProgramId) {
+        state.activeProgramId = null;
+        render();
+        return true;
+      }
+      if (state.tab && state.tab !== 'home') {
+        switchTab('home');
+        return true;
+      }
+      return false;
+    };
 
     /* Global actions */
     
@@ -3946,26 +3993,7 @@
       }
     }).catch(() => {});
 
-  // Intercept suggestion form submission to also send to /api/suggest
-  document.addEventListener('click', (e) => {
-    const btn = e.target && e.target.closest && e.target.closest('#submitSuggestBtn, [data-submit-suggest]');
-    if (!btn) return;
-    const titleEl = document.getElementById('sugTitle') || document.getElementById('suggestTitle');
-    const urlEl = document.getElementById('sugUrl') || document.getElementById('suggestUrl');
-    const noteEl = document.getElementById('sugNote') || document.getElementById('suggestNote');
-    const title = titleEl ? titleEl.value.trim() : '';
-    if (title.length >= 3) {
-      fetch('/api/suggest', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          url: urlEl ? urlEl.value.trim() : '',
-          note: noteEl ? noteEl.value.trim() : ''
-        })
-      }).catch(() => {});
-    }
-  }, true);
+  // Suggestion submission handled directly in #submitSuggestBtn
 })();
 </script>
 
