@@ -1,8 +1,10 @@
+import { atomicRateLimit, getEnvConfig, hashIp, verifySameOrigin } from './_lib/security.js';
+
 function makeHeaders(hasData) {
   return {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': hasData ? 'public, max-age=3600' : 'no-store',
-    'Access-Control-Allow-Origin': '*'
+    'X-Content-Type-Options': 'nosniff'
   };
 }
 
@@ -177,6 +179,23 @@ async function fetchChannelVideos(handle) {
 }
 
 export async function onRequestGet(context) {
+  const { request, env } = context;
+  // Block cross-origin hotlinking / open-proxy abuse
+  const origin = request.headers.get('Origin');
+  const referer = request.headers.get('Referer');
+  const reqOrigin = new URL(request.url).origin;
+  if ((origin && origin !== reqOrigin) || (referer && !referer.startsWith(reqOrigin))) {
+    return new Response(JSON.stringify({ error: 'Forbidden origin', videos: [] }), { status: 403, headers: makeHeaders(false) });
+  }
+  try {
+    const cfg = getEnvConfig(env);
+    const ipH = await hashIp(request, cfg.sessionSecret);
+    const rl = await atomicRateLimit(env, `playlist:${ipH}`, 40, 600);
+    if (!rl.allowed) {
+      return new Response(JSON.stringify({ error: 'Rate limit exceeded', videos: [] }), { status: 429, headers: makeHeaders(false) });
+    }
+  } catch { /* allow playlist fetch even if DB env not configured */ }
+
   const url = new URL(context.request.url);
   const listId = url.searchParams.get('list');
   const channel = url.searchParams.get('channel');

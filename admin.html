@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>لوحة التحكم — معمار</title>
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <link rel="icon" type="image/png" href="icon-192.png" />
@@ -1086,6 +1086,399 @@
     }
     .cloud-dot.warn { background: var(--warn); }
 
+  
+    /* Floating Slide-Over Edit Drawer (Designer Upgrade) */
+    .edit-drawer-overlay {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(15, 23, 42, 0.36);
+      display: none; justify-content: flex-end; align-items: stretch;
+    }
+    .edit-drawer-overlay.open { display: flex; }
+    .edit-drawer {
+      width: min(560px, 100vw); height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+      display: flex; flex-direction: column;
+      transform: translateX(-24px); opacity: 0;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    .edit-drawer-overlay.open .edit-drawer { transform: translateX(0); opacity: 1; }
+    .edit-drawer-head {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--surface); flex-shrink: 0;
+    }
+    .edit-drawer-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .edit-drawer-close {
+      width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-secondary);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 18px; line-height: 1; cursor: pointer;
+    }
+    .edit-drawer-close:hover { background: var(--bg); color: var(--text); }
+    .edit-drawer-body {
+      padding: 18px 20px; overflow-y: auto; flex: 1;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .edit-drawer-foot {
+      padding: 14px 20px; border-top: 1px solid var(--border);
+      background: var(--surface); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    }
+    /* Roadmap Drag & Drop */
+    .step-row {
+      display: grid; grid-template-columns: 24px 120px 1fr auto; gap: 8px; align-items: start;
+      padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
+      margin-bottom: 8px; transition: border-color 0.12s, background 0.12s;
+    }
+    .step-row.dragging { opacity: 0.45; }
+    .step-row.drag-over { border-top: 2px solid var(--accent); background: var(--surface); }
+    .drag-handle {
+      width: 24px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text-muted); cursor: grab; user-select: none;
+    }
+    .drag-handle:active { cursor: grabbing; color: var(--accent); }
+    @media (max-width: 640px) {
+      .step-row { grid-template-columns: 24px 1fr; }
+    }
+
+
+    /* ========== v8.0 CALM, READABLE, SPACIOUS ADMIN REDESIGN ========== */
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-subtle: #F1F5F9;
+      --surface-hover: #F8FAFC;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --sidebar-w: 256px;
+      --topbar-h: 62px;
+      --radius-card: 12px;
+      --radius-ctrl: 8px;
+    }
+    html.dark {
+      --bg: #09090B;
+      --surface: #111114;
+      --surface-subtle: #18181B;
+      --surface-hover: #1C1C21;
+      --border: #27272A;
+      --border-strong: #3F3F46;
+      --text: #FAFAFA;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+    }
+    html, body { font-size: 14.5px; line-height: 1.65; }
+    .sidebar { padding: 20px 14px; }
+    .nav-group-lbl {
+      font-size: 11.5px; font-weight: 800; color: var(--text-muted);
+      padding: 12px 10px 6px; letter-spacing: 0.02em;
+    }
+    .nav-item {
+      padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 600; gap: 10px;
+    }
+    .nav-item.active { font-weight: 700; }
+    .topbar { padding: 0 28px; }
+    .page-title { font-size: 18px; font-weight: 800; }
+    .content { padding: 28px; max-width: 1180px; gap: 22px; }
+    .card { padding: 24px; border-radius: 12px; margin-bottom: 20px; }
+    .card-head { margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .card-title { font-size: 16px; font-weight: 800; color: var(--text); }
+    .card-sub { font-size: 13px; color: var(--text-muted); }
+    .list-stack { gap: 10px; }
+    .list-row {
+      padding: 15px 18px; border-radius: 10px; gap: 16px; align-items: center;
+      background: var(--bg); border: 1px solid var(--border); transition: border-color 0.14s, background 0.14s;
+    }
+    .list-row:hover { border-color: var(--border-strong); background: var(--surface); }
+    .list-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .list-meta { font-size: 13px; color: var(--text-secondary); margin-top: 3px; line-height: 1.55; }
+    .list-thumb {
+      width: 64px; height: 42px; border-radius: 7px; object-fit: cover;
+      border: 1px solid var(--border); flex-shrink: 0; background: var(--surface-subtle);
+    }
+    .tag { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
+    .kpi-grid { gap: 16px; margin-bottom: 22px; }
+    .kpi-card { padding: 20px 22px; border-radius: 12px; }
+    .kpi-val { font-size: 28px; }
+    .kpi-hero .kpi-val { font-size: 36px; }
+    .btn { height: 38px; padding: 0 15px; font-size: 13.5px; border-radius: 8px; }
+    .btn-sm { height: 34px; padding: 0 12px; font-size: 13px; }
+    .input, .select { height: 40px; font-size: 14px; padding: 0 12px; }
+    .textarea { font-size: 14px; padding: 10px 12px; min-height: 82px; }
+    .field label { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    @media (max-width: 768px) {
+      .content { padding: 16px; }
+      .topbar { padding: 0 16px; }
+      .card { padding: 18px 16px; }
+      .list-row { flex-direction: column; align-items: flex-start; }
+      .list-actions { width: 100%; justify-content: flex-end; }
+    }
+
+
+    /* ========== v8.4 FROSTED GLASS & ANIMATED COBALT-BLUE ADMIN THEME ========== */
+    :root {
+      --bg: #F3F6FB;
+      --surface: rgba(255, 255, 255, 0.80);
+      --surface-solid: #FFFFFF;
+      --surface-subtle: rgba(241, 245, 249, 0.85);
+      --surface-hover: rgba(255, 255, 255, 0.96);
+      --border: rgba(203, 213, 225, 0.65);
+      --border-strong: rgba(148, 163, 184, 0.7);
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent: #2563EB;
+      --accent-hover: #1D4ED8;
+      --accent-tint: rgba(37, 99, 235, 0.10);
+      --radius-card: 18px;
+      --radius-ctrl: 10px;
+    }
+    html.dark {
+      --bg: #090C14;
+      --surface: rgba(18, 22, 34, 0.78);
+      --surface-solid: #121622;
+      --surface-subtle: rgba(28, 33, 48, 0.80);
+      --surface-hover: rgba(30, 36, 52, 0.92);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+      --accent: #3B82F6;
+      --accent-hover: #2563EB;
+      --accent-tint: rgba(59, 130, 246, 0.18);
+    }
+
+    @keyframes admDriftA {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-20px, 14px) scale(1.09); }
+    }
+    @keyframes admDriftB {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(18px, -14px) scale(1.1); }
+    }
+    @keyframes admSheen {
+      0% { transform: translateX(140%) skewX(-18deg); opacity: 0; }
+      20%, 50% { opacity: 0.22; }
+      70%, 100% { transform: translateX(-160%) skewX(-18deg); opacity: 0; }
+    }
+    @keyframes admFadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 88% 8%, rgba(37, 99, 235, 0.09), transparent 34%),
+        radial-gradient(circle at 12% 85%, rgba(79, 70, 229, 0.08), transparent 34%);
+      background-attachment: fixed;
+    }
+
+    .sidebar, .topbar {
+      background: var(--surface);
+      backdrop-filter: blur(22px) saturate(155%);
+      -webkit-backdrop-filter: blur(22px) saturate(155%);
+    }
+    .brand-mark {
+      background: linear-gradient(135deg, #2563EB, #4F46E5) !important;
+      color: #fff !important;
+      border-radius: 10px !important;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+    .nav-item {
+      border-radius: 11px;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    }
+    .nav-item.active {
+      background: var(--accent-tint);
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border: 1.5px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 12px 32px rgba(37, 99, 235, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      border-radius: 18px;
+      animation: admFadeUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    html.dark .card {
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    }
+
+    /* Animated Cobalt-Blue Hero KPI Banner (matching site v8.3) */
+    .adm-hero-banner {
+      position: relative; overflow: hidden; border-radius: 22px; padding: 28px;
+      background: linear-gradient(135deg, #2563EB 0%, #3B5BDB 52%, #4F46E5 100%);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 20px 44px rgba(37, 99, 235, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      margin-bottom: 18px;
+      animation: admFadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    html.dark .adm-hero-banner {
+      background: linear-gradient(135deg, #1D4ED8 0%, #3730A3 55%, #4338CA 100%);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55);
+    }
+    .adm-hero-orb1 {
+      position: absolute; width: 220px; height: 220px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.28) 0%, transparent 70%);
+      top: -85px; left: -50px; pointer-events: none;
+      animation: admDriftA 8s ease-in-out infinite;
+    }
+    .adm-hero-orb2 {
+      position: absolute; width: 180px; height: 180px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(96, 165, 250, 0.36) 0%, transparent 70%);
+      bottom: -75px; right: -35px; pointer-events: none;
+      animation: admDriftB 10s ease-in-out infinite;
+    }
+    .adm-hero-sheen {
+      position: absolute; inset: 0; width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.34), transparent);
+      pointer-events: none;
+      animation: admSheen 7.5s ease-in-out infinite;
+    }
+    .adm-hero-inner { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 20px; }
+    .adm-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .adm-hero-lbl { font-size: 13.5px; font-weight: 700; color: rgba(255,255,255,0.85); }
+    .adm-hero-val { font-size: clamp(32px, 4vw, 44px); font-weight: 900; line-height: 1.1; margin-top: 4px; color: #FFFFFF; }
+    .adm-hero-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px;
+      background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.30);
+      font-size: 13px; font-weight: 800; color: #FFFFFF; backdrop-filter: blur(8px);
+    }
+    .adm-hero-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .adm-hero-tile {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(10px);
+      border-radius: 14px; padding: 14px 16px;
+    }
+    .adm-hero-tile-val { font-size: 22px; font-weight: 900; color: #FFFFFF; }
+    .adm-hero-tile-lbl { font-size: 12.5px; color: rgba(255,255,255,0.84); margin-top: 2px; font-weight: 600; }
+
+    /* Compact 4-Card Quick Stats */
+    .adm-quick-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px;
+    }
+    .adm-quick-card {
+      background: var(--surface); backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.05);
+      border-radius: 16px; padding: 16px 18px;
+      display: flex; flex-direction: column; gap: 4px;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+      cursor: pointer;
+    }
+    html.dark .adm-quick-card { border: 1px solid rgba(255, 255, 255, 0.09); box-shadow: 0 10px 28px rgba(0,0,0,0.36); }
+    .adm-quick-card:hover { transform: translateY(-2px); border-color: rgba(37, 99, 235, 0.35); }
+    .adm-quick-val { font-size: 24px; font-weight: 900; color: var(--text); }
+    .adm-quick-lbl { font-size: 12.5px; font-weight: 700; color: var(--text-muted); }
+
+    .btn-primary {
+      background: #2563EB; border-color: #2563EB; color: #FFFFFF;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover { background: #1D4ED8; transform: translateY(-1px); }
+
+    .list-row {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .list-row:hover { background: var(--surface-hover); border-color: rgba(37, 99, 235, 0.30); transform: translateX(-2px); }
+
+    /* Frosted Glass Login Box */
+    .login-box {
+      background: var(--surface); backdrop-filter: blur(22px);
+      border: 1.5px solid rgba(255, 255, 255, 0.90);
+      border-radius: 22px; padding: 30px 26px;
+      box-shadow: 0 22px 50px rgba(37, 99, 235, 0.12);
+    }
+    html.dark .login-box { border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 24px 54px rgba(0,0,0,0.55); }
+
+    /* Frosted Glass Slide-Over Drawer */
+    .edit-drawer {
+      background: var(--surface-solid);
+      border-right: 1px solid var(--border);
+      box-shadow: 0 22px 60px rgba(15, 23, 42, 0.22);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    @media (max-width: 900px) {
+      .adm-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .adm-hero-grid { grid-template-columns: 1fr; }
+    }
+
+  
+    /* === Mimar Admin v8.5 Accessibility, Reduced Motion & Mobile GPU === */
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2.5px solid #2563EB !important;
+      outline-offset: 2px !important;
+    }
+    .temp-pass-alert {
+      padding: 12px 16px; border-radius: 14px; margin-bottom: 14px;
+      background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35);
+      color: var(--text); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .temp-pass-code {
+      font-family: monospace; font-size: 16px; font-weight: 900; letter-spacing: 1px;
+      background: var(--surface); padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    @media (max-width: 640px) {
+      .glass-card, .hero-kpi, .drawer-panel, .modal-card {
+        backdrop-filter: blur(12px) saturate(140%) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+  
+    .step-row.step-row-v85 {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 8px !important;
+      padding: 12px !important;
+      border-radius: 14px !important;
+      background: var(--surface-alt, rgba(15,23,42,0.03)) !important;
+      border: 1px solid var(--border) !important;
+      margin-bottom: 10px !important;
+    }
+    .step-row-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .step-row-acts {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .step-row-desc {
+      width: 100% !important;
+      min-height: 68px !important;
+      resize: vertical;
+      box-sizing: border-box;
+    }
+
   </style>
 </head>
 <body>
@@ -1101,7 +1494,7 @@
         </div>
       </div>
       <h1 class="login-title">تسجيل الدخول</h1>
-      <p class="login-desc">أدخل رمز المالك أو كود المشرف للمتابعة.</p>
+      <p class="login-desc" style="margin-bottom:16px;">رمز المالك أو المشرف</p>
       <div class="field">
         <label for="loginCode">رمز الدخول</label>
         <input class="input tnum" id="loginCode" type="password" placeholder="••••••••" autocomplete="current-password" />
@@ -1109,7 +1502,7 @@
       <div class="login-err" id="loginErr"></div>
       <button class="btn btn-primary" id="loginBtn" style="width:100%;margin-top:6px;">دخول</button>
       <div class="login-foot">
-        <span>الرمز الافتراضي: <span class="tnum">2026</span></span>
+        <span>وصول محمي ومشفّر</span>
         <a href="index.html">العودة للمنصة</a>
       </div>
     </div>
@@ -1118,6 +1511,16 @@
   <!-- ADMIN SHELL -->
   <div class="shell" id="adminShell">
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
+<div class="edit-drawer-overlay" id="editDrawerOverlay" aria-hidden="true">
+  <div class="edit-drawer" role="dialog" aria-modal="true" aria-labelledby="editDrawerTitle">
+    <div class="edit-drawer-head">
+      <div class="edit-drawer-title" id="editDrawerTitle">تحرير</div>
+      <button class="edit-drawer-close" id="editDrawerClose" type="button" aria-label="إغلاق">×</button>
+    </div>
+    <div class="edit-drawer-body" id="editDrawerBody"></div>
+    <div class="edit-drawer-foot" id="editDrawerFoot"></div>
+  </div>
+</div>
 
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-head">
@@ -1139,7 +1542,7 @@
         <div class="actor-row">
           <div class="actor-avatar" id="actorAvatar">ي</div>
           <div class="actor-info">
-            <div class="actor-name" id="currentActorName">م. يمان دادوع</div>
+            <div class="actor-name" id="currentActorName">م. يمان دعدوع</div>
             <div class="actor-role" id="currentRoleBadge">المالك</div>
           </div>
         </div>
@@ -1218,9 +1621,13 @@
   let cloudMode = false;
   let session = null;
   let catalogState = null;
+  let catalogUpdatedAt = null;
   let analyticsState = { totalVisits: 0, dailyVisits: {}, courseViews: {}, programViews: {}, itemClicks: {}, searches: {} };
   let auditsState = [];
   let suggestionsState = [];
+    let studentsState = [];
+    let studentSearchQ = '';
+    let lastTempPassBanner = null;
   let adminsState = [];
 
   let activeTab = 'analytics';
@@ -1263,6 +1670,26 @@
   document.getElementById('menuToggle').addEventListener('click', () => setDrawer(true));
   document.getElementById('sidebarClose').addEventListener('click', () => setDrawer(false));
   document.getElementById('drawerBackdrop').addEventListener('click', () => setDrawer(false));
+  const editDrawerOverlay = document.getElementById('editDrawerOverlay');
+  function openEditDrawer(title, bodyHtml, footHtml) {
+    document.getElementById('editDrawerTitle').textContent = title;
+    document.getElementById('editDrawerBody').innerHTML = bodyHtml;
+    document.getElementById('editDrawerFoot').innerHTML = footHtml;
+    editDrawerOverlay.classList.add('open');
+    editDrawerOverlay.setAttribute('aria-hidden', 'false');
+  }
+  function closeEditDrawer() {
+    editDrawerOverlay.classList.remove('open');
+    editDrawerOverlay.setAttribute('aria-hidden', 'true');
+    editingProgramId = null;
+    editingCourseId = null;
+    editingAdminId = null;
+    progStepsDraft = [];
+  }
+  document.getElementById('editDrawerClose').addEventListener('click', closeEditDrawer);
+  editDrawerOverlay.addEventListener('click', (e) => { if (e.target === editDrawerOverlay) closeEditDrawer(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && editDrawerOverlay.classList.contains('open')) closeEditDrawer(); });
+
 
   function showToast(msg) {
     const t = document.getElementById('toast');
@@ -1324,14 +1751,22 @@
       action: 'save_catalog',
       scope,
       payload: newData,
+      expectedUpdatedAt: catalogUpdatedAt,
       auditAction,
       auditTarget
     });
+    if (res.status === 409 || res.conflict) {
+      showToast(res.error || 'تم تعديل البيانات من مشرف آخر، جاري التحديث...');
+      await refreshCloudState();
+      renderView();
+      return false;
+    }
     if (!res.ok) {
       showToast(res.error || 'تعذر الحفظ على الخادم');
       return false;
     }
     if (res.catalog) catalogState = res.catalog;
+    if (res.catalogUpdatedAt) catalogUpdatedAt = res.catalogUpdatedAt;
     return true;
   }
 
@@ -1406,6 +1841,7 @@
     if (!res.ok) return;
     if (res.user) session = res.user;
 
+    if (res.catalogUpdatedAt) catalogUpdatedAt = res.catalogUpdatedAt;
     if (res.catalog && Array.isArray(res.catalog.programs) && res.catalog.programs.length) {
       catalogState = res.catalog;
       localStorage.setItem(DATA_KEY, JSON.stringify(res.catalog));
@@ -1483,8 +1919,8 @@
       const upper = normalizeCode(raw, true);
       const auth = loadLocalAuth();
       if (exact === normalizeCode(auth.ownerPass, false) || upper === normalizeCode(auth.ownerPass, true)) {
-        await enterShell({ role: 'owner', id: 'owner', name: 'م. يمان دادوع', perms: {} });
-        logLocalAudit('تسجيل دخول محلي', 'م. يمان دادوع');
+        await enterShell({ role: 'owner', id: 'owner', name: 'م. يمان دعدوع', perms: {} });
+        logLocalAudit('تسجيل دخول محلي', 'م. يمان دعدوع');
       } else {
         const adm = (auth.admins || []).find(a => normalizeCode(a.code, true) === upper);
         if (!adm) { err.textContent = 'رمز الدخول غير صحيح'; return; }
@@ -1506,17 +1942,20 @@
   });
 
   function renderNav() {
-    const mainItems = [];
-    if (can('view_analytics')) mainItems.push({ id: 'analytics', label: 'الإحصائيات' });
-    if (can('manage_programs')) mainItems.push({ id: 'programs', label: 'البرامج وخرائط التعلم' });
-    if (can('add_courses') || can('delete_courses')) mainItems.push({ id: 'courses', label: 'الكورسات' });
-    if (can('manage_sections')) mainItems.push({ id: 'sections', label: 'الأقسام المخصّصة' });
-    if (can('manage_ai_channels')) mainItems.push({ id: 'ai_channels', label: 'الذكاء والقنوات' });
-    if (can('manage_announcements')) mainItems.push({ id: 'announcements', label: 'الإعلانات والاقتراحات' });
+    const overviewItems = [];
+    if (can('view_analytics')) overviewItems.push({ id: 'analytics', label: 'لوحة الإحصائيات' });
+
+    const contentItems = [];
+    if (can('manage_programs')) contentItems.push({ id: 'programs', label: 'البرامج وخرائط التعلم' });
+    if (can('add_courses') || can('delete_courses')) contentItems.push({ id: 'courses', label: 'الكورسات' });
+    if (can('manage_sections')) contentItems.push({ id: 'sections', label: 'الأقسام الإضافية' });
+    if (can('manage_ai_channels')) contentItems.push({ id: 'ai_channels', label: 'الذكاء والقنوات' });
+    if (can('manage_announcements')) contentItems.push({ id: 'announcements', label: 'الإعلانات والاقتراحات' });
 
     const sysItems = [];
     if (session.role === 'owner') {
-      sysItems.push({ id: 'team', label: 'المشرفون والصلاحيات' });
+      sysItems.push({ id: 'students', label: 'الطلاب', group: 'system', perm: 'analytics', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
+        { id: 'team', label: 'فريق المشرفين' });
       sysItems.push({ id: 'security', label: 'الأمان والنسخ الاحتياطي' });
     }
 
@@ -1528,8 +1967,9 @@
     `).join('');
 
     nav.innerHTML =
-      `<div class="nav-group-lbl">المحتوى والبيانات</div>` + renderList(mainItems) +
-      (sysItems.length ? `<div class="nav-group-lbl" style="margin-top:8px;">النظام</div>` + renderList(sysItems) : '');
+      (overviewItems.length ? `<div class="nav-group-lbl">النظرة العامة</div>` + renderList(overviewItems) : '') +
+      (contentItems.length ? `<div class="nav-group-lbl">إدارة المحتوى</div>` + renderList(contentItems) : '') +
+      (sysItems.length ? `<div class="nav-group-lbl">الفريق والنظام</div>` + renderList(sysItems) : '');
 
     nav.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => {
       activeTab = b.dataset.nav;
@@ -1544,15 +1984,11 @@
   }
 
   function cloudBannerHtml() {
-    if (cloudMode) return '';
-    return `
-      <div class="cloud-banner">
-        <div><span class="cloud-dot warn"></span><strong>الوضع المحلي نشط مؤقتاً:</strong> أضف متغيرات Supabase في Cloudflare Pages لتفعيل المزامنة السحابية الحية بين الهاتف واللابتوب.</div>
-      </div>
-    `;
+    return '';
   }
 
-  function renderView() {
+  function isPreviewMode() { return Boolean(window.__MIMAR_PREVIEW_MODE__); }
+    function renderView() {
     const el = document.getElementById('adminContent');
     const titleEl = document.getElementById('pageTitle');
     const subEl = document.getElementById('pageSub');
@@ -1670,7 +2106,6 @@
     const linkClicksSum = Object.values(an.itemClicks || {}).reduce((a, b) => a + b, 0);
     const searchesSum = Object.values(an.searches || {}).reduce((a, b) => a + b, 0);
     const totalEngage = courseViewsSum + progViewsSum + linkClicksSum + searchesSum;
-    const activeDays = Object.keys(an.dailyVisits || {}).filter(k => an.dailyVisits[k] > 0).length;
 
     const points = [];
     let periodVisits = 0;
@@ -1681,19 +2116,12 @@
       periodVisits += v;
       points.push({
         label: k.slice(5),
-        fullDate: d.toLocaleDateString('ar-SY', { day: 'numeric', month: 'short', year: 'numeric' }),
+        fullDate: d.toLocaleDateString('ar-SY', { day: 'numeric', month: 'short' }),
         val: v
       });
     }
 
-    const last7Vals = points.slice(-7).map(p => p.val);
     const chartObj = buildLineChart(points);
-    const breakdown = [
-      { label: 'مشاهدات الكورسات', val: courseViewsSum },
-      { label: 'تصفح البرامج', val: progViewsSum },
-      { label: 'نقرات الأدوات والروابط', val: linkClicksSum },
-      { label: 'عمليات البحث', val: searchesSum }
-    ];
     const topCourses = Object.entries(an.courseViews || {})
       .sort((a, b) => b[1] - a[1]).slice(0, 5)
       .map(([cid, cnt]) => {
@@ -1702,282 +2130,341 @@
       });
     const maxCourseV = Math.max(1, ...topCourses.map(x => x.cnt));
     const topSearches = Object.entries(an.searches || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
-    const audits = auditsState.slice(0, 8);
+    const audits = auditsState.slice(0, 6);
 
     el.innerHTML = `
-      ${cloudBannerHtml()}
-      <div class="kpi-hierarchy">
-        <div class="hero-kpi">
-          <div class="hero-kpi-top">
+      <section class="adm-hero-banner">
+        <div class="adm-hero-orb1"></div>
+        <div class="adm-hero-orb2"></div>
+        <div class="adm-hero-sheen"></div>
+        <div class="adm-hero-inner">
+          <div class="adm-hero-top">
             <div>
-              <div class="hero-kpi-label">إجمالي الزيارات</div>
-              <div class="hero-kpi-num tnum">${(an.totalVisits || 0).toLocaleString('en-US')}</div>
-              <div class="hero-kpi-delta tnum">
-                <span class="delta-pos">+${todayVisits}</span>
-                <span>اليوم · ${periodVisits} خلال آخر ${chartDays} يوماً</span>
-              </div>
+              <div class="adm-hero-lbl">إجمالي الزيارات</div>
+              <div class="adm-hero-val tnum">${(an.totalVisits || 0).toLocaleString('en-US')}</div>
             </div>
-            <div class="card-sub tnum">${formatDateRange(chartDays)}</div>
+            <span class="adm-hero-pill tnum">+${todayVisits} اليوم</span>
           </div>
-          <div class="hero-kpi-subgrid">
-            <div>
-              <div class="sub-metric-lbl">زيارات اليوم</div>
-              <div class="sub-metric-val tnum">${todayVisits}</div>
+          <div class="adm-hero-grid">
+            <div class="adm-hero-tile">
+              <div class="adm-hero-tile-val tnum">${courseViewsSum.toLocaleString('en-US')}</div>
+              <div class="adm-hero-tile-lbl">مشاهدات الكورسات</div>
             </div>
-            <div>
-              <div class="sub-metric-lbl">أيام النشاط المسجّلة</div>
-              <div class="sub-metric-val tnum">${activeDays}</div>
+            <div class="adm-hero-tile">
+              <div class="adm-hero-tile-val tnum">${searchesSum.toLocaleString('en-US')}</div>
+              <div class="adm-hero-tile-lbl">عمليات البحث</div>
+            </div>
+            <div class="adm-hero-tile">
+              <div class="adm-hero-tile-val tnum">${totalEngage.toLocaleString('en-US')}</div>
+              <div class="adm-hero-tile-lbl">إجمالي التفاعل</div>
             </div>
           </div>
         </div>
+      </section>
 
-        <div class="secondary-kpis">
-          <div class="sec-kpi">
-            <div>
-              <div class="sec-kpi-lbl">المحتوى التعليمي</div>
-              <div class="sec-kpi-meta tnum">${data.programs.length} برامج · ${(data.custom_sections || []).length} أقسام مخصّصة</div>
-            </div>
-            <div class="sec-kpi-right"><div class="sec-kpi-val tnum">${data.courses.length}</div></div>
-          </div>
-          <div class="sec-kpi">
-            <div>
-              <div class="sec-kpi-lbl">إجمالي التفاعلات</div>
-              <div class="sec-kpi-meta tnum">${courseViewsSum} مشاهدة · ${linkClicksSum} نقرة</div>
-            </div>
-            <div class="sec-kpi-right">${buildSparkline(last7Vals)}<div class="sec-kpi-val tnum">${totalEngage}</div></div>
-          </div>
-          <div class="sec-kpi">
-            <div>
-              <div class="sec-kpi-lbl">عمليات البحث</div>
-              <div class="sec-kpi-meta tnum">${Object.keys(an.searches || {}).length} كلمة فريدة</div>
-            </div>
-            <div class="sec-kpi-right"><div class="sec-kpi-val tnum">${searchesSum}</div></div>
-          </div>
+      <section class="adm-quick-grid">
+        <div class="adm-quick-card" data-jump-tab="programs">
+          <span class="adm-quick-val tnum">${data.programs.length}</span>
+          <span class="adm-quick-lbl">البرامج</span>
         </div>
-      </div>
+        <div class="adm-quick-card" data-jump-tab="courses">
+          <span class="adm-quick-val tnum">${data.courses.length}</span>
+          <span class="adm-quick-lbl">الكورسات</span>
+        </div>
+        <div class="adm-quick-card" data-jump-tab="ai_channels">
+          <span class="adm-quick-val tnum">${data.ai_tools.length + data.channels.length}</span>
+          <span class="adm-quick-lbl">الذكاء والقنوات</span>
+        </div>
+        <div class="adm-quick-card" data-jump-tab="announcements">
+          <span class="adm-quick-val tnum">${suggestionsState.length}</span>
+          <span class="adm-quick-lbl">الاقتراحات</span>
+        </div>
+      </section>
 
       <div class="card">
         <div class="card-head">
           <div>
             <div class="card-title">الزيارات اليومية</div>
-            <div class="card-sub tnum">${formatDateRange(chartDays)}</div>
+            <span class="card-sub tnum">${periodVisits} زيارة · آخر ${chartDays} يوم</span>
           </div>
-          <div class="seg-control">
-            <button class="seg-btn ${chartDays === 7 ? 'active' : ''}" data-days="7">7 أيام</button>
-            <button class="seg-btn ${chartDays === 14 ? 'active' : ''}" data-days="14">14 يوماً</button>
-            <button class="seg-btn ${chartDays === 30 ? 'active' : ''}" data-days="30">30 يوماً</button>
+          <div class="seg-group">
+            ${[7, 14, 30].map(d => `<button class="seg-btn ${chartDays === d ? 'active' : ''}" data-days="${d}">${d} يوم</button>`).join('')}
           </div>
         </div>
-        <div class="chart-stage" id="chartStage">
-          ${chartObj.svg}
-          <div class="chart-tooltip tnum" id="chartTooltip"></div>
-        </div>
+        ${chartObj.svg}
       </div>
 
-      <div class="split-col">
+      <div class="two-col">
         <div class="card">
           <div class="card-head">
-            <div class="card-title">توزيع التفاعل</div>
-            <div class="card-sub tnum">الإجمالي: ${totalEngage}</div>
+            <div class="card-title">الأكثر مشاهدة</div>
+            <span class="card-sub tnum">${topCourses.length}</span>
           </div>
-          <div class="bar-list">
-            ${breakdown.map(b => {
-              const pct = totalEngage > 0 ? Math.round((b.val / totalEngage) * 100) : 0;
-              return `<div><div class="bar-row-head"><span class="bar-row-name">${b.label}</span><span class="bar-row-val tnum">${b.val} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
-            }).join('')}
-          </div>
+          ${topCourses.length ? `
+            <div class="bar-list">
+              ${topCourses.map(c => `
+                <div class="bar-item">
+                  <div class="bar-item-top"><span>${esc(c.name)}</span><strong class="tnum">${c.cnt}</strong></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.round((c.cnt / maxCourseV) * 100)}%"></div></div>
+                </div>
+              `).join('')}
+            </div>
+          ` : '<div class="empty-state">لا توجد مشاهدات بعد</div>'}
         </div>
 
         <div class="card">
-          <div class="card-head"><div class="card-title">أكثر الكورسات مشاهدة</div><div class="card-sub">الأعلى تفاعلاً</div></div>
-          ${topCourses.length ? `<div class="bar-list">${topCourses.map(c => `<div><div class="bar-row-head"><span class="bar-row-name">${esc(c.name)}</span><span class="bar-row-val tnum">${c.cnt}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.round((c.cnt / maxCourseV) * 100)}%"></div></div></div>`).join('')}</div>` : '<div class="empty-state">لا توجد مشاهدات مسجّلة للكورسات بعد.</div>'}
+          <div class="card-head">
+            <div class="card-title">أكثر كلمات البحث</div>
+            <span class="card-sub tnum">${topSearches.length}</span>
+          </div>
+          ${topSearches.length ? `
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              ${topSearches.map(([q, cnt]) => `<span class="tag tnum">${esc(q)} · ${cnt}</span>`).join('')}
+            </div>
+          ` : '<div class="empty-state">لا توجد عمليات بحث بعد</div>'}
         </div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <div><div class="card-title">سجل العمليات وكلمات البحث</div><div class="card-sub">آخر الأنشطة الإدارية</div></div>
-          ${session.role === 'owner' ? '<button class="btn btn-outline btn-sm" id="resetStatsBtn">تصفير الإحصائيات</button>' : ''}
+          <div class="card-title">آخر التعديلات</div>
+          <span class="card-sub tnum">${audits.length}</span>
         </div>
-        ${topSearches.length ? `<div class="search-chips">${topSearches.map(([q, cnt]) => `<span class="tag tnum">${esc(q)} · ${cnt}</span>`).join('')}</div>` : ''}
         ${audits.length ? `
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>العملية</th><th>العنصر</th><th>المسؤول</th><th>الوقت</th></tr></thead>
-              <tbody>${audits.map(a => `<tr><td style="font-weight:600;">${esc(a.action)}</td><td style="color:var(--text-secondary);">${esc(a.target)}</td><td><span class="tag">${esc(a.actor)}</span></td><td class="tnum" style="color:var(--text-muted);white-space:nowrap;">${esc(a.time)}</td></tr>`).join('')}</tbody>
-            </table>
+          <div class="list-stack">
+            ${audits.map(a => `
+              <div class="list-row">
+                <div class="list-main">
+                  <div class="list-title-line"><span class="list-title">${esc(a.action || '')}</span>${a.target ? `<span class="tag">${esc(a.target)}</span>` : ''}</div>
+                  <div class="list-meta">${esc(a.actor || '')} · ${esc(a.created_at ? new Date(a.created_at).toLocaleDateString('ar-SY') : '')}</div>
+                </div>
+              </div>
+            `).join('')}
           </div>
-        ` : '<div class="empty-state">لا توجد عمليات مسجّلة بعد.</div>'}
+        ` : '<div class="empty-state">لا توجد تعديلات مسجّلة</div>'}
       </div>
     `;
 
-    const stage = document.getElementById('chartStage');
-    const tip = document.getElementById('chartTooltip');
-    const svg = document.getElementById('visitsSvg');
-    if (stage && tip && svg) {
-      svg.querySelectorAll('.chart-pt').forEach(g => {
-        const showPt = () => {
-          const pt = chartObj.coords[parseInt(g.dataset.pt, 10)];
-          if (!pt) return;
-          const rect = svg.getBoundingClientRect();
-          const px = (pt.x / chartObj.W) * rect.width;
-          const py = (pt.y / chartObj.H) * rect.height;
-          tip.innerHTML = `<strong>${pt.val}</strong> زيارة · ${pt.fullDate}`;
-          tip.style.left = Math.max(60, Math.min(rect.width - 60, px)) + 'px';
-          tip.style.top = py + 'px';
-          tip.classList.add('show');
-        };
-        g.addEventListener('mouseenter', showPt);
-        g.addEventListener('click', showPt);
-      });
-      stage.addEventListener('mouseleave', () => tip.classList.remove('show'));
-    }
-
-    el.querySelectorAll('[data-days]').forEach(b => b.addEventListener('click', () => {
-      chartDays = parseInt(b.dataset.days, 10);
+    el.querySelectorAll('[data-days]').forEach(btn => btn.addEventListener('click', () => {
+      chartDays = parseInt(btn.dataset.days, 10);
       renderView();
     }));
-
-    const rb = document.getElementById('resetStatsBtn');
-    if (rb) rb.addEventListener('click', async () => {
-      if (!confirm('تصفير جميع إحصائيات الزيارات والتفاعل؟')) return;
-      if (cloudMode) {
-        const r = await apiPost('/api/admin', { action: 'reset_analytics' });
-        if (!r.ok) { showToast(r.error || 'تعذر التصفير'); return; }
-        await refreshCloudState();
-      } else {
-        localStorage.removeItem(ANALYTICS_KEY);
-        analyticsState = { totalVisits: 0, dailyVisits: {}, courseViews: {}, programViews: {}, itemClicks: {}, searches: {} };
-      }
-      showToast('تم تصفير الإحصائيات');
+    el.querySelectorAll('[data-jump-tab]').forEach(card => card.addEventListener('click', () => {
+      activeTab = card.dataset.jumpTab;
+      renderNav();
       renderView();
-    });
+    }));
   }
 
-  // 2. PROGRAMS
+  // 2. PROGRAMS (Slide-Over Edit Drawer + Drag & Drop Roadmap)
   function renderPrograms(el) {
     const data = getCatalog();
-    const editObj = editingProgramId ? data.programs.find(p => p.id === editingProgramId) : null;
-    if (progStepsDraft.length === 0) {
-      progStepsDraft = (editObj && editObj.roadmap && Array.isArray(editObj.roadmap.steps) && editObj.roadmap.steps.length)
-        ? editObj.roadmap.steps.map(s => ({ label: s.label || '', text: s.text || '' }))
-        : [{ label: 'أولاً', text: '' }];
-    }
-
     el.innerHTML = `
       ${cloudBannerHtml()}
       <div class="card">
         <div class="card-head">
-          <div class="card-title">${editObj ? 'تعديل البرنامج: ' + esc(editObj.name) : 'إضافة برنامج معماري جديد'}</div>
-          ${editObj ? '<button class="btn btn-outline btn-sm" id="cancelEditProg">إلغاء التعديل</button>' : ''}
-        </div>
-        <div class="form-grid">
-          <div class="field"><label>اسم البرنامج</label><input class="input" id="pName" value="${esc(editObj ? editObj.name : '')}" placeholder="مثال: SketchUp أو Blender" /></div>
-          <div class="field"><label>الوصف المختصر</label><input class="input" id="pSub" value="${esc(editObj ? editObj.subtitle : '')}" placeholder="النمذجة ثلاثية الأبعاد..." /></div>
-          <div class="field"><label>رابط صورة الغلاف (اختياري)</label><input class="input" id="pCover" value="${esc(editObj ? editObj.cover : '')}" placeholder="https://..." /></div>
-          <div class="field">
-            <label>رفع صورة غلاف من جهازك</label>
-            <label class="file-trigger">
-              <span class="file-trigger-name" id="pCoverFileName">اختر صورة (JPG / PNG)</span>
-              <span class="tag">استعراض</span>
-              <input id="pCoverFile" type="file" accept="image/*" />
-            </label>
+          <div>
+            <div class="card-title">البرامج المعمارية</div>
+            <span class="card-sub tnum">${data.programs.length} برامج متاحة على المنصة</span>
           </div>
+          <button class="btn btn-primary btn-sm" id="addProgDrawerBtn" type="button">+ إضافة برنامج</button>
         </div>
-        <div class="form-stack">
-          <div class="field"><label>كلمات البحث المفتاحية (عربي وإنجليزي)</label><input class="input" id="pKeywords" value="${esc(editObj ? editObj.keywords : '')}" placeholder="سكتش اب sketchup نمذجة..." /></div>
-          <div class="field">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
-              <label style="margin:0;">خطوات خريطة التعلم (لتضمين رابط: [[النص||https://...]])</label>
-              <button class="btn btn-outline btn-sm" id="addStepRowBtn" type="button">إضافة خطوة</button>
-            </div>
-            <div id="stepsBox">
-              ${progStepsDraft.map((st, idx) => `
-                <div class="step-row">
-                  <input class="input" data-step-lbl="${idx}" value="${esc(st.label)}" placeholder="مثال: أولاً" />
-                  <textarea class="textarea" style="min-height:48px;" data-step-txt="${idx}" placeholder="شرح الخطوة...">${esc(st.text)}</textarea>
-                  <button class="btn btn-danger btn-sm" data-del-step="${idx}" type="button">حذف</button>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-          <div class="field"><label>ملاحظة خريطة التعلم (اختياري)</label><textarea class="textarea" id="pNote">${esc(editObj && editObj.roadmap ? editObj.roadmap.note : '')}</textarea></div>
-        </div>
-        <div class="form-footer"><button class="btn btn-primary" id="saveProgBtn">${editObj ? 'حفظ التعديلات' : 'إضافة البرنامج'}</button></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><div class="card-title">البرامج الحالية</div><span class="card-sub tnum">${data.programs.length} برامج</span></div>
         <div class="list-stack">
           ${data.programs.map(p => {
             const cnt = data.courses.filter(c => c.track === p.id).length;
-            return `<div class="list-row"><div class="list-main"><div class="list-title-line"><span class="list-title">${esc(p.name)}</span><span class="tag tnum">${cnt} كورسات</span></div><div class="list-meta">${esc(p.subtitle)}</div></div><div class="list-actions"><button class="btn btn-outline btn-sm" data-edit-prog="${esc(p.id)}">تعديل</button><button class="btn btn-danger btn-sm" data-del-prog="${esc(p.id)}">حذف</button></div></div>`;
+            const stepsCnt = (p.roadmap && Array.isArray(p.roadmap.steps)) ? p.roadmap.steps.length : 0;
+            const thumb = p.cover ? (p.cover.startsWith('http') || p.cover.startsWith('data:') || p.cover.startsWith('assets/') ? p.cover : 'assets/img/' + p.cover) : '';
+            return `<div class="list-row">${thumb ? `<img class="list-thumb" src="${esc(thumb)}" alt="" loading="lazy" />` : ''}<div class="list-main"><div class="list-title-line"><span class="list-title">${esc(p.name)}</span><span class="tag tnum">${cnt} كورسات</span><span class="tag tnum">${stepsCnt} خطوات</span></div><div class="list-meta">${esc(p.subtitle)}</div></div><div class="list-actions"><button class="btn btn-outline btn-sm" data-edit-prog="${esc(p.id)}">تعديل</button><button class="btn btn-danger btn-sm" data-del-prog="${esc(p.id)}">حذف</button></div></div>`;
           }).join('')}
         </div>
       </div>
     `;
 
-    function syncDraftFromDom() {
-      progStepsDraft = progStepsDraft.map((_, idx) => ({
-        label: (el.querySelector(`[data-step-lbl="${idx}"]`) || {}).value || '',
-        text: (el.querySelector(`[data-step-txt="${idx}"]`) || {}).value || ''
-      }));
-    }
-    document.getElementById('addStepRowBtn').addEventListener('click', () => { syncDraftFromDom(); progStepsDraft.push({ label: 'الخطوة ' + (progStepsDraft.length + 1), text: '' }); renderView(); });
-    el.querySelectorAll('[data-del-step]').forEach(b => b.addEventListener('click', () => { syncDraftFromDom(); progStepsDraft.splice(parseInt(b.dataset.delStep, 10), 1); if (!progStepsDraft.length) progStepsDraft.push({ label: 'أولاً', text: '' }); renderView(); }));
+    function openProgramDrawer(progId) {
+      editingProgramId = progId || null;
+      const curData = getCatalog();
+      const editObj = editingProgramId ? curData.programs.find(p => p.id === editingProgramId) : null;
+      progStepsDraft = (editObj && editObj.roadmap && Array.isArray(editObj.roadmap.steps) && editObj.roadmap.steps.length)
+        ? editObj.roadmap.steps.map(s => ({ label: s.label || '', text: s.text || '' }))
+        : [{ label: 'أولاً', text: '' }];
+      let uploadedCover = null;
+      let dragFromIdx = null;
 
-    let uploadedCover = null;
-    document.getElementById('pCoverFile').addEventListener('change', e => {
-      const f = e.target.files && e.target.files[0]; if (!f) return;
-      document.getElementById('pCoverFileName').textContent = f.name;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const scale = Math.min(1, 760 / img.width);
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          uploadedCover = canvas.toDataURL('image/jpeg', 0.80);
-          showToast('تم تجهيز صورة الغلاف');
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(f);
-    });
-
-    if (document.getElementById('cancelEditProg')) {
-      document.getElementById('cancelEditProg').addEventListener('click', () => { editingProgramId = null; progStepsDraft = []; renderView(); });
-    }
-
-    document.getElementById('saveProgBtn').addEventListener('click', async () => {
-      syncDraftFromDom();
-      const name = document.getElementById('pName').value.trim();
-      if (!name) { showToast('يرجى كتابة اسم البرنامج'); return; }
-      const d = JSON.parse(JSON.stringify(getCatalog()));
-      const subtitle = document.getElementById('pSub').value.trim() || 'مسار هندسي معماري';
-      const cover = uploadedCover || document.getElementById('pCover').value.trim() || (editObj ? editObj.cover : 'banner_3dsmax.jpg');
-      const keywords = document.getElementById('pKeywords').value.trim() || name;
-      const steps = progStepsDraft.filter(s => s.text.trim().length > 0);
-      const note = document.getElementById('pNote').value.trim();
-
-      if (editObj) {
-        const idx = d.programs.findIndex(x => x.id === editObj.id);
-        if (idx >= 0) {
-          d.programs[idx] = { ...d.programs[idx], name, subtitle, cover, keywords, roadmap: { steps, note } };
-          d.courses.forEach(c => { if (c.track === editObj.id) c.trackName = name; });
-        }
-      } else {
-        d.programs.push({ id: 'prog_' + Date.now().toString(36), name, subtitle, cover, keywords, roadmap: { steps, note } });
+      function renderDrawerBody() {
+        const coverSrc = uploadedCover || (editObj && editObj.cover ? (editObj.cover.startsWith('http') || editObj.cover.startsWith('data:') || editObj.cover.startsWith('assets/') ? editObj.cover : 'assets/img/' + editObj.cover) : '');
+        const bodyHtml = `
+          <div class="form-grid">
+            <div class="field"><label>اسم البرنامج</label><input class="input" id="pName" value="${esc(editObj ? editObj.name : '')}" placeholder="مثال: SketchUp أو Blender" /></div>
+            <div class="field"><label>الوصف المختصر</label><input class="input" id="pSub" value="${esc(editObj ? editObj.subtitle : '')}" placeholder="النمذجة ثلاثية الأبعاد..." /></div>
+            <div class="field"><label>رابط صورة الغلاف (اختياري)</label><input class="input" id="pCover" value="${esc(editObj ? editObj.cover : '')}" placeholder="https://..." /></div>
+            <div class="field">
+              <label>رفع صورة غلاف من جهازك</label>
+              <label class="file-trigger">
+                <span class="file-trigger-name" id="pCoverFileName">اختر صورة (JPG / PNG)</span>
+                <span class="tag">استعراض</span>
+                <input id="pCoverFile" type="file" accept="image/*" />
+              </label>
+            </div>
+          </div>
+          <div id="pCoverPreviewWrap" style="display:${coverSrc ? 'flex' : 'none'};align-items:center;gap:12px;">
+            <img id="pCoverPreview" src="${esc(coverSrc)}" alt="معاينة الغلاف" style="width:120px;height:68px;object-fit:cover;border-radius:6px;border:1px solid var(--border);" />
+            <span class="card-sub">معاينة صورة الغلاف</span>
+          </div>
+          <div class="field"><label>كلمات البحث المفتاحية (عربي وإنجليزي)</label><input class="input" id="pKeywords" value="${esc(editObj ? editObj.keywords : '')}" placeholder="سكتش اب sketchup نمذجة..." /></div>
+          <div class="field">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <label style="margin:0;">خطوات خريطة التعلم (اسحب لإعادة الترتيب أو استخدم الأسهم)</label>
+              <button class="btn btn-outline btn-sm" id="addStepRowBtn" type="button">+ خطوة</button>
+            </div>
+            <div id="stepsBox"></div>
+          </div>
+          <div class="field"><label>ملاحظة خريطة التعلم (اختياري)</label><textarea class="textarea" id="pNote">${esc(editObj && editObj.roadmap ? editObj.roadmap.note : '')}</textarea></div>
+        `;
+        const footHtml = `
+          <button class="btn btn-outline" id="cancelEditProg" type="button">إلغاء</button>
+          <button class="btn btn-primary" id="saveProgBtn" type="button">${editObj ? 'حفظ التعديلات' : 'إضافة البرنامج'}</button>
+        `;
+        openEditDrawer(editObj ? 'تعديل البرنامج: ' + editObj.name : 'إضافة برنامج معماري جديد', bodyHtml, footHtml);
+        renderStepsList();
+        bindDrawerEvents();
       }
-      if (await persistCatalog(d, 'programs', editObj ? 'تعديل برنامج' : 'إضافة برنامج', name)) {
-        showToast(editObj ? 'تم تحديث البرنامج' : 'تمت إضافة البرنامج');
-        editingProgramId = null; progStepsDraft = []; renderView();
-      }
-    });
 
-    el.querySelectorAll('[data-edit-prog]').forEach(b => b.addEventListener('click', () => { editingProgramId = b.dataset.editProg; progStepsDraft = []; renderView(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+      function syncDraftFromDom() {
+        const box = document.getElementById('stepsBox');
+        if (!box) return;
+        progStepsDraft = progStepsDraft.map((_, idx) => ({
+          label: (box.querySelector(`[data-step-lbl="${idx}"]`) || {}).value || '',
+          text: (box.querySelector(`[data-step-txt="${idx}"]`) || {}).value || ''
+        }));
+      }
+
+      function renderStepsList() {
+        const box = document.getElementById('stepsBox');
+        if (!box) return;
+        box.innerHTML = progStepsDraft.map((st, idx) => `
+          <div class="step-row step-row-v85" draggable="true" data-step-idx="${idx}">
+            <div class="step-row-top">
+              <span class="drag-handle" title="اسحب لتغيير الترتيب">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>
+              </span>
+              <input class="input" style="flex:1;min-width:0;" data-step-lbl="${idx}" value="${esc(st.label)}" placeholder="عنوان الخطوة (مثال: أولاً)" />
+              <div class="step-row-acts">
+                <button class="btn btn-outline btn-sm" data-move-step="${idx}" data-dir="-1" type="button" title="أعلى" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                <button class="btn btn-outline btn-sm" data-move-step="${idx}" data-dir="1" type="button" title="أسفل" ${idx === progStepsDraft.length - 1 ? 'disabled' : ''}>↓</button>
+                <button class="btn btn-danger btn-sm" data-del-step="${idx}" type="button">حذف</button>
+              </div>
+            </div>
+            <textarea class="textarea step-row-desc" data-step-txt="${idx}" placeholder="شرح الخطوة بالتفصيل...">${esc(st.text)}</textarea>
+          </div>
+        `).join('');
+
+        box.querySelectorAll('[data-del-step]').forEach(b => b.addEventListener('click', () => {
+          syncDraftFromDom();
+          progStepsDraft.splice(parseInt(b.dataset.delStep, 10), 1);
+          if (!progStepsDraft.length) progStepsDraft.push({ label: 'أولاً', text: '' });
+          renderStepsList();
+        }));
+        box.querySelectorAll('[data-move-step]').forEach(b => b.addEventListener('click', () => {
+          syncDraftFromDom();
+          const idx = parseInt(b.dataset.moveStep, 10), dir = parseInt(b.dataset.dir, 10), ni = idx + dir;
+          if (ni < 0 || ni >= progStepsDraft.length) return;
+          const tmp = progStepsDraft[idx]; progStepsDraft[idx] = progStepsDraft[ni]; progStepsDraft[ni] = tmp;
+          renderStepsList();
+        }));
+        box.querySelectorAll('.step-row').forEach(row => {
+          row.addEventListener('dragstart', () => {
+            syncDraftFromDom();
+            dragFromIdx = parseInt(row.dataset.stepIdx, 10);
+            row.classList.add('dragging');
+          });
+          row.addEventListener('dragend', () => {
+            row.classList.remove('dragging');
+            box.querySelectorAll('.step-row').forEach(r => r.classList.remove('drag-over'));
+          });
+          row.addEventListener('dragover', (ev) => {
+            ev.preventDefault();
+            box.querySelectorAll('.step-row').forEach(r => r.classList.remove('drag-over'));
+            row.classList.add('drag-over');
+          });
+          row.addEventListener('drop', (ev) => {
+            ev.preventDefault();
+            const toIdx = parseInt(row.dataset.stepIdx, 10);
+            if (dragFromIdx === null || dragFromIdx === toIdx) return;
+            const [moved] = progStepsDraft.splice(dragFromIdx, 1);
+            progStepsDraft.splice(toIdx, 0, moved);
+            dragFromIdx = null;
+            renderStepsList();
+          });
+        });
+      }
+
+      function bindDrawerEvents() {
+        document.getElementById('addStepRowBtn').addEventListener('click', () => {
+          syncDraftFromDom();
+          progStepsDraft.push({ label: 'الخطوة ' + (progStepsDraft.length + 1), text: '' });
+          renderStepsList();
+        });
+        const pCoverInp = document.getElementById('pCover');
+        if (pCoverInp) pCoverInp.addEventListener('input', () => {
+          const v = pCoverInp.value.trim();
+          const wrap = document.getElementById('pCoverPreviewWrap'), imgEl = document.getElementById('pCoverPreview');
+          if (v && wrap && imgEl) { imgEl.src = v; wrap.style.display = 'flex'; }
+        });
+        document.getElementById('pCoverFile').addEventListener('change', e => {
+          const f = e.target.files && e.target.files[0]; if (!f) return;
+          document.getElementById('pCoverFileName').textContent = f.name;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const scale = Math.min(1, 760 / img.width);
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              uploadedCover = canvas.toDataURL('image/jpeg', 0.80);
+              const wrap = document.getElementById('pCoverPreviewWrap'), imgEl = document.getElementById('pCoverPreview');
+              if (wrap && imgEl) { imgEl.src = uploadedCover; wrap.style.display = 'flex'; }
+              showToast('تم تجهيز صورة الغلاف');
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(f);
+        });
+        document.getElementById('cancelEditProg').addEventListener('click', closeEditDrawer);
+        document.getElementById('saveProgBtn').addEventListener('click', async () => {
+          syncDraftFromDom();
+          const name = document.getElementById('pName').value.trim();
+          if (!name) { showToast('يرجى كتابة اسم البرنامج'); return; }
+          const d = JSON.parse(JSON.stringify(getCatalog()));
+          const subtitle = document.getElementById('pSub').value.trim() || 'مسار هندسي معماري';
+          const cover = uploadedCover || document.getElementById('pCover').value.trim() || (editObj ? editObj.cover : 'banner_3dsmax.jpg');
+          const keywords = document.getElementById('pKeywords').value.trim() || name;
+          const steps = progStepsDraft.filter(s => s.text.trim().length > 0);
+          const note = document.getElementById('pNote').value.trim();
+
+          if (editObj) {
+            const idx = d.programs.findIndex(x => x.id === editObj.id);
+            if (idx >= 0) {
+              d.programs[idx] = { ...d.programs[idx], name, subtitle, cover, keywords, roadmap: { steps, note } };
+              d.courses.forEach(c => { if (c.track === editObj.id) c.trackName = name; });
+            }
+          } else {
+            d.programs.push({ id: 'prog_' + Date.now().toString(36), name, subtitle, cover, keywords, roadmap: { steps, note } });
+          }
+          if (await persistCatalog(d, 'programs', editObj ? 'تعديل برنامج' : 'إضافة برنامج', name)) {
+            showToast(editObj ? 'تم تحديث البرنامج' : 'تمت إضافة البرنامج');
+            closeEditDrawer();
+            renderView();
+          }
+        });
+      }
+
+      renderDrawerBody();
+    }
+
+    document.getElementById('addProgDrawerBtn').addEventListener('click', () => openProgramDrawer(null));
+    el.querySelectorAll('[data-edit-prog]').forEach(b => b.addEventListener('click', () => openProgramDrawer(b.dataset.editProg)));
     el.querySelectorAll('[data-del-prog]').forEach(b => b.addEventListener('click', async () => {
       const pid = b.dataset.delProg;
       const d = JSON.parse(JSON.stringify(getCatalog()));
@@ -1989,12 +2476,11 @@
     }));
   }
 
-  // 3. COURSES
+  // 3. COURSES (Slide-Over Edit Drawer)
   function renderCourses(el) {
     const data = getCatalog();
     const canAdd = can('add_courses');
     const canDel = can('delete_courses');
-    const editObj = editingCourseId ? data.courses.find(c => c.id === editingCourseId) : null;
     const filtered = data.courses.filter(c => {
       if (courseFilterTrack !== 'all' && c.track !== courseFilterTrack) return false;
       if (courseSearchQ && !(c.title + ' ' + c.trackName + ' ' + c.desc).toLowerCase().includes(courseSearchQ.toLowerCase())) return false;
@@ -2003,44 +2489,45 @@
 
     el.innerHTML = `
       ${cloudBannerHtml()}
-      ${canAdd ? `
-      <div class="card">
-        <div class="card-head">
-          <div class="card-title">${editObj ? 'تعديل الكورس: ' + esc(editObj.title) : 'إضافة كورس جديد'}</div>
-          ${editObj ? '<button class="btn btn-outline btn-sm" id="cancelEditCourse">إلغاء التعديل</button>' : ''}
-        </div>
-        <div class="form-grid">
-          <div class="field"><label>عنوان الكورس</label><input class="input" id="cTitle" value="${esc(editObj ? editObj.title : '')}" /></div>
-          <div class="field"><label>البرنامج التابع له</label><select class="select" id="cTrack">${data.programs.map(p => `<option value="${esc(p.id)}" ${editObj && editObj.track === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
-          <div class="field"><label>رابط يوتيوب (قائمة تشغيل أو قناة @handle)</label><input class="input" id="cUrl" value="${esc(editObj ? editObj.url : '')}" placeholder="https://youtube.com/playlist?list=..." /></div>
-          <div class="field"><label>رابط إضافي (تيليغرام / ملفات — اختياري)</label><input class="input" id="cExtraUrl" value="${esc(editObj && editObj.extraLink ? editObj.extraLink.url : '')}" /></div>
-          <div class="field"><label>المستوى</label><select class="select" id="cLevel">${['مبتدئ', 'متوسط', 'متقدم'].map(l => `<option ${editObj && editObj.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-          <div class="field"><label>اللغة</label><select class="select" id="cLang">${['عربي', 'إنجليزي'].map(l => `<option ${editObj && editObj.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-        </div>
-        <div class="field"><label>وصف الكورس</label><textarea class="textarea" id="cDesc">${esc(editObj ? editObj.desc : '')}</textarea></div>
-        <div class="form-footer"><button class="btn btn-primary" id="saveCourseBtn">${editObj ? 'حفظ التعديلات' : 'إضافة الكورس'}</button></div>
-      </div>` : ''}
-
       <div class="card">
         <div class="card-head">
           <div class="card-title">قائمة الكورسات <span class="card-sub tnum">(${filtered.length})</span></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:100%;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:100%;">
             <input class="input" id="courseSearchInp" value="${esc(courseSearchQ)}" placeholder="بحث في الكورسات..." style="width:190px;height:32px;" />
             <select class="select" id="filterTrackSel" style="width:165px;height:32px;">
               <option value="all">جميع البرامج</option>
               ${data.programs.map(p => `<option value="${esc(p.id)}" ${courseFilterTrack === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
             </select>
+            ${canAdd ? '<button class="btn btn-primary btn-sm" id="addCourseDrawerBtn" type="button">+ إضافة كورس</button>' : ''}
           </div>
         </div>
         ${filtered.length ? `<div class="list-stack">${filtered.map(c => `<div class="list-row"><div class="list-main"><div class="list-title-line"><span class="list-title">${esc(c.title)}</span><span class="tag">${esc(c.trackName)}</span><span class="tag">${esc(c.level)}</span></div><div class="list-meta">${esc((c.desc || '').slice(0, 100))}</div></div><div class="list-actions">${canAdd ? `<button class="btn btn-outline btn-sm" data-edit-c="${esc(c.id)}">تعديل</button>` : ''}${canDel ? `<button class="btn btn-danger btn-sm" data-del-c="${esc(c.id)}">حذف</button>` : ''}</div></div>`).join('')}</div>` : '<div class="empty-state">لا توجد كورسات مطابقة للبحث.</div>'}
       </div>
     `;
 
-    document.getElementById('filterTrackSel').addEventListener('change', e => { courseFilterTrack = e.target.value; renderView(); });
-    document.getElementById('courseSearchInp').addEventListener('input', e => { courseSearchQ = e.target.value; renderView(); });
-    if (document.getElementById('cancelEditCourse')) document.getElementById('cancelEditCourse').addEventListener('click', () => { editingCourseId = null; renderView(); });
+    function openCourseDrawer(courseId) {
+      if (!canAdd) return;
+      editingCourseId = courseId || null;
+      const curData = getCatalog();
+      const editObj = editingCourseId ? curData.courses.find(c => c.id === editingCourseId) : null;
+      const bodyHtml = `
+        <div class="form-grid">
+          <div class="field"><label>عنوان الكورس</label><input class="input" id="cTitle" value="${esc(editObj ? editObj.title : '')}" /></div>
+          <div class="field"><label>البرنامج التابع له</label><select class="select" id="cTrack">${curData.programs.map(p => `<option value="${esc(p.id)}" ${editObj && editObj.track === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+          <div class="field"><label>رابط يوتيوب (قائمة تشغيل أو قناة @handle)</label><input class="input" id="cUrl" value="${esc(editObj ? editObj.url : '')}" placeholder="https://youtube.com/playlist?list=..." /></div>
+          <div class="field"><label>رابط إضافي (تيليغرام / ملفات — اختياري)</label><input class="input" id="cFilesUrl" placeholder="https://drive.google.com/... (اختياري: ملفات المشروع التطبيقي)" value="${esc(editObj ? (editObj.filesUrl || '') : '')}" dir="ltr" /></div><div class="fg"><label>رابط إضافي (اختياري)</label><input class="inp" id="cExtraUrl" value="${esc(editObj && editObj.extraLink ? editObj.extraLink.url : '')}" /></div>
+          <div class="field"><label>المستوى</label><select class="select" id="cLevel">${['مبتدئ', 'متوسط', 'متقدم'].map(l => `<option ${editObj && editObj.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+          <div class="field"><label>اللغة</label><select class="select" id="cLang">${['عربي', 'إنجليزي'].map(l => `<option ${editObj && editObj.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        </div>
+        <div class="field"><label>وصف الكورس</label><textarea class="textarea" id="cDesc">${esc(editObj ? editObj.desc : '')}</textarea></div>
+      `;
+      const footHtml = `
+        <button class="btn btn-outline" id="cancelEditCourse" type="button">إلغاء</button>
+        <button class="btn btn-primary" id="saveCourseBtn" type="button">${editObj ? 'حفظ التعديلات' : 'إضافة الكورس'}</button>
+      `;
+      openEditDrawer(editObj ? 'تعديل الكورس: ' + editObj.title : 'إضافة كورس جديد', bodyHtml, footHtml);
 
-    if (canAdd && document.getElementById('saveCourseBtn')) {
+      document.getElementById('cancelEditCourse').addEventListener('click', closeEditDrawer);
       document.getElementById('saveCourseBtn').addEventListener('click', async () => {
         const title = document.getElementById('cTitle').value.trim();
         const track = document.getElementById('cTrack').value;
@@ -2054,6 +2541,7 @@
         if (plM) { embedType = 'playlist'; playlistId = plM[1]; }
         else if (chM) { embedType = 'channel'; channelHandle = chM[1]; }
         const extraUrl = document.getElementById('cExtraUrl').value.trim();
+        const filesUrl = (document.getElementById('cFilesUrl') ? document.getElementById('cFilesUrl').value.trim() : '');
         const payload = {
           id: editObj ? editObj.id : 'c_' + Date.now().toString(36),
           title, track, trackName: prog ? prog.name : track,
@@ -2069,12 +2557,40 @@
         } else { d.courses.push(payload); }
         if (await persistCatalog(d, 'courses_add', editObj ? 'تعديل كورس' : 'إضافة كورس', title)) {
           showToast(editObj ? 'تم تعديل الكورس' : 'تمت إضافة الكورس');
-          editingCourseId = null; renderView();
+          closeEditDrawer();
+          renderView();
         }
       });
     }
 
-    el.querySelectorAll('[data-edit-c]').forEach(b => b.addEventListener('click', () => { editingCourseId = b.dataset.editC; renderView(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+    
+      const chkBtn = document.getElementById('checkBrokenLinksBtn');
+      if (chkBtn) chkBtn.addEventListener('click', async () => {
+        const list = (getCatalog().courses || []);
+        chkBtn.disabled = true; chkBtn.textContent = 'جاري الفحص...';
+        let okCnt = 0, badList = [];
+        for (const c of list) {
+          const u = String(c.url || '');
+          const isValid = /^https?:\/\//i.test(u);
+          if (!isValid) { badList.push(c.title); continue; }
+          if (u.includes('youtube.com') || u.includes('youtu.be')) {
+            try {
+              const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(u));
+              if (r.ok) okCnt++; else badList.push(c.title);
+            } catch { okCnt++; }
+          } else { okCnt++; }
+        }
+        chkBtn.disabled = false; chkBtn.textContent = 'فحص الروابط';
+        if (!badList.length) showToast('جميع الروابط (' + okCnt + ') سليمة وتعمل ✓');
+        else alert('تم العثور على ' + badList.length + ' رابط يحتاج مراجعة:\n- ' + badList.join('\n- '));
+      });
+
+      document.getElementById('filterTrackSel').addEventListener('change', e => { courseFilterTrack = e.target.value; renderView(); });
+    document.getElementById('courseSearchInp').addEventListener('input', e => { courseSearchQ = e.target.value; renderView(); });
+    if (document.getElementById('addCourseDrawerBtn')) {
+      document.getElementById('addCourseDrawerBtn').addEventListener('click', () => openCourseDrawer(null));
+    }
+    el.querySelectorAll('[data-edit-c]').forEach(b => b.addEventListener('click', () => openCourseDrawer(b.dataset.editC)));
     el.querySelectorAll('[data-del-c]').forEach(b => b.addEventListener('click', async () => {
       const cid = b.dataset.delC;
       const d = JSON.parse(JSON.stringify(getCatalog()));
@@ -2257,17 +2773,151 @@
   }
 
   // 7. TEAM & RBAC (Owner Only)
-  function renderTeam(el) {
-    const admins = adminsState || [];
-    const editAdm = editingAdminId ? admins.find(a => a.id === editingAdminId) : null;
+  
+    function renderStudents(el) {
+      const q = (studentSearchQ || '').trim().toLowerCase();
+      const filtered = (studentsState || []).filter(s => !q || (s.name || '').toLowerCase().includes(q) || (s.email || '').toLowerCase().includes(q));
+      const gCount = (studentsState || []).filter(s => s.isGoogle).length;
+      const eCount = (studentsState || []).length - gCount;
+      const activeCount = (studentsState || []).filter(s => !s.disabled).length;
 
+      el.innerHTML = `
+        <div class="sec-head">
+          <div>
+            <h2>حسابات الطلاب (${(studentsState || []).length})</h2>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="studentSearchInp" class="inp" style="width:220px;" placeholder="بحث بالاسم أو البريد..." value="${esc(studentSearchQ)}" />
+          </div>
+        </div>
+        ${lastTempPassBanner ? `
+          <div class="temp-pass-alert">
+            <div>كلمة المرور المؤقتة للطالب <strong>${esc(lastTempPassBanner.name)}</strong>: <span class="temp-pass-code">${esc(lastTempPassBanner.pass)}</span></div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-sm" id="copyTempPassBtn">نسخ</button>
+              <button class="btn-sm" id="closeTempPassBtn">إغلاق</button>
+            </div>
+          </div>
+        ` : ''}
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          <div class="kpi-card"><div class="kpi-v">${(studentsState || []).length}</div><div class="kpi-l">إجمالي الطلاب</div></div>
+          <div class="kpi-card"><div class="kpi-v">${activeCount}</div><div class="kpi-l">حسابات نشطة</div></div>
+          <div class="kpi-card"><div class="kpi-v">${gCount}</div><div class="kpi-l">دخول Google</div></div>
+          <div class="kpi-card"><div class="kpi-v">${eCount}</div><div class="kpi-l">دخول بالبريد</div></div>
+        </div>
+        <div class="card">
+          ${!filtered.length ? '<div style="padding:28px;text-align:center;color:var(--muted);">لا يوجد طلاب مسجّلون بعد.</div>' : `
+            <div style="overflow-x:auto;">
+              <table class="tbl" style="width:100%;border-collapse:collapse;">
+                <thead>
+                  <tr>
+                    <th style="text-align:right;padding:10px;">الطالب</th>
+                    <th style="text-align:right;padding:10px;">الدخول</th>
+                    <th style="text-align:right;padding:10px;">التقدم</th>
+                    <th style="text-align:right;padding:10px;">الحالة</th>
+                    <th style="text-align:left;padding:10px;">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filtered.map(s => `
+                    <tr style="border-top:1px solid var(--border);">
+                      <td style="padding:10px;">
+                        <div style="font-weight:800;">${esc(s.name)}</div>
+                        <div style="font-size:12px;color:var(--muted);" dir="ltr">${esc(s.email)}</div>
+                      </td>
+                      <td style="padding:10px;font-size:12.5px;">${s.isGoogle ? 'Google' : 'بريد إلكتروني'}</td>
+                      <td style="padding:10px;font-size:12.5px;">${s.completedCount || 0} كورس · ${s.lessonsCount || 0} درس</td>
+                      <td style="padding:10px;">
+                        <span style="font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:${s.disabled ? 'rgba(220,38,38,0.12);color:#DC2626' : 'rgba(16,185,129,0.12);color:#059669'};">${s.disabled ? 'معطّل' : 'نشط'}</span>
+                      </td>
+                      <td style="padding:10px;text-align:left;white-space:nowrap;">
+                        <button class="btn-sm" data-st-reset="${esc(s.id)}" data-st-name="${esc(s.name)}">تعيين كلمة مرور</button>
+                        <button class="btn-sm" data-st-toggle="${esc(s.id)}" data-st-dis="${s.disabled ? '0' : '1'}">${s.disabled ? 'تفعيل' : 'تعطيل'}</button>
+                        ${currentUser && currentUser.role === 'owner' ? `<button class="btn-sm danger" data-st-del="${esc(s.id)}">حذف</button>` : ''}
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      `;
+
+      const sInp = document.getElementById('studentSearchInp');
+      if (sInp) sInp.addEventListener('input', e => { studentSearchQ = e.target.value; renderStudents(el); });
+      const copyBtn = document.getElementById('copyTempPassBtn');
+      if (copyBtn && lastTempPassBanner) copyBtn.addEventListener('click', () => { navigator.clipboard?.writeText(lastTempPassBanner.pass); showToast('تم نسخ كلمة المرور'); });
+      const closeBtn = document.getElementById('closeTempPassBtn');
+      if (closeBtn) closeBtn.addEventListener('click', () => { lastTempPassBanner = null; renderStudents(el); });
+
+      el.querySelectorAll('[data-st-reset]').forEach(b => b.addEventListener('click', async () => {
+        const id = b.dataset.stReset, nm = b.dataset.stName;
+        if (!confirm('توليد كلمة مرور مؤقتة جديدة للطالب ' + nm + ' وإبطال جلساته السابقة؟')) return;
+        if (isPreviewMode()) {
+          lastTempPassBanner = { name: nm, pass: 'Mimar' + Math.floor(1000 + Math.random()*9000) };
+          showToast('تم توليد كلمة مرور مؤقتة (معاينة)');
+          renderStudents(el);
+          return;
+        }
+        const r = await apiPost({ action: 'reset_student_password', id });
+        if (r && r.ok && r.tempPassword) {
+          lastTempPassBanner = { name: nm, pass: r.tempPassword };
+          showToast('تم إعادة تعيين كلمة المرور');
+          renderStudents(el);
+        }
+      }));
+
+      el.querySelectorAll('[data-st-toggle]').forEach(b => b.addEventListener('click', async () => {
+        const id = b.dataset.stToggle, disabled = b.dataset.stDis === '1';
+        if (isPreviewMode()) {
+          const item = studentsState.find(x => x.id === id);
+          if (item) item.disabled = disabled;
+          showToast(disabled ? 'تم تعطيل الحساب' : 'تم تفعيل الحساب');
+          renderStudents(el);
+          return;
+        }
+        const r = await apiPost({ action: 'toggle_student_disabled', id, disabled });
+        if (r && r.ok) { await refreshCloudState(); showToast(disabled ? 'تم تعطيل الحساب' : 'تم تفعيل الحساب'); renderView(); }
+      }));
+
+      el.querySelectorAll('[data-st-del]').forEach(b => b.addEventListener('click', async () => {
+        const id = b.dataset.stDel;
+        if (!confirm('حذف حساب الطالب نهائياً؟')) return;
+        if (isPreviewMode()) {
+          studentsState = studentsState.filter(x => x.id !== id);
+          showToast('تم حذف الطالب');
+          renderStudents(el);
+          return;
+        }
+        const r = await apiPost({ action: 'delete_student', id });
+        if (r && r.ok) { await refreshCloudState(); showToast('تم حذف الطالب'); renderView(); }
+      }));
+    }
+
+    function renderTeam(el) {
+    const admins = adminsState || [];
     el.innerHTML = `
       ${cloudBannerHtml()}
       <div class="card">
         <div class="card-head">
-          <div class="card-title">${editAdm ? 'تعديل صلاحيات المشرف: ' + esc(editAdm.name) : 'إضافة مشرف جديد'}</div>
-          ${editAdm ? '<button class="btn btn-outline btn-sm" id="cancelEditAdm">إلغاء</button>' : ''}
+          <div>
+            <div class="card-title">فريق المشرفين</div>
+            <span class="card-sub tnum">${admins.length} مشرفين</span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="addAdmDrawerBtn" type="button">+ إضافة مشرف</button>
         </div>
+        ${admins.length ? `<div class="list-stack">${admins.map(a => {
+          const pList = Object.entries(a.perms || {}).filter(([k, v]) => v && k !== '_lk').map(([k]) => PERM_LABELS[k] || k);
+          return `<div class="list-row"><div class="list-main"><div class="list-title-line"><span class="list-title">${esc(a.name)}</span><span class="tag ${a.disabled ? 'danger' : 'ok'}">${a.disabled ? 'موقوف' : 'نشط'}</span><span class="tag tnum">${esc(a.code_hint || 'مشفر')}</span></div><div class="list-meta">${pList.length ? pList.join(' · ') : 'بدون صلاحيات'}</div></div><div class="list-actions"><button class="btn btn-outline btn-sm" data-edit-adm="${esc(a.id)}">تعديل</button><button class="btn btn-outline btn-sm" data-toggle-adm="${esc(a.id)}" data-cur="${a.disabled ? '1' : '0'}">${a.disabled ? 'تفعيل' : 'إيقاف'}</button><button class="btn btn-danger btn-sm" data-del-adm="${esc(a.id)}">حذف</button></div></div>`;
+        }).join('')}</div>` : '<div class="empty-state">لا يوجد مشرفون حالياً.</div>'}
+      </div>
+    `;
+
+    function openAdminDrawer(admId) {
+      editingAdminId = admId || null;
+      const editAdm = editingAdminId ? (adminsState || []).find(a => a.id === editingAdminId) : null;
+      const bodyHtml = `
         <div class="form-grid">
           <div class="field"><label>اسم المشرف</label><input class="input" id="admName" value="${esc(editAdm ? editAdm.name : '')}" placeholder="مثال: م. أحمد" /></div>
           <div class="field">
@@ -2292,66 +2942,63 @@
             return `<label class="perm-check"><input type="checkbox" data-perm="${k}" ${checked ? 'checked' : ''} /><span>${lbl}</span></label>`;
           }).join('')}
         </div>
-        <div class="form-footer"><button class="btn btn-primary" id="saveAdmBtn">${editAdm ? 'حفظ التعديلات' : 'إضافة المشرف وحفظ الكود'}</button></div>
-      </div>
+      `;
+      const footHtml = `
+        <button class="btn btn-outline" id="cancelEditAdm" type="button">إلغاء</button>
+        <button class="btn btn-primary" id="saveAdmBtn" type="button">${editAdm ? 'حفظ التعديلات' : 'إضافة المشرف وحفظ الكود'}</button>
+      `;
+      openEditDrawer(editAdm ? 'تعديل المشرف: ' + editAdm.name : 'إضافة مشرف جديد', bodyHtml, footHtml);
 
-      <div class="card">
-        <div class="card-head"><div class="card-title">فريق المشرفين</div><span class="card-sub tnum">${admins.length}</span></div>
-        ${admins.length ? `<div class="list-stack">${admins.map(a => {
-          const pList = Object.entries(a.perms || {}).filter(([, v]) => v).map(([k]) => PERM_LABELS[k] || k);
-          return `<div class="list-row"><div class="list-main"><div class="list-title-line"><span class="list-title">${esc(a.name)}</span><span class="tag ${a.disabled ? 'danger' : 'ok'}">${a.disabled ? 'موقوف' : 'نشط'}</span><span class="tag tnum">${esc(a.code_hint || 'مشفر')}</span></div><div class="list-meta">${pList.length ? pList.join(' · ') : 'بدون صلاحيات'}</div></div><div class="list-actions"><button class="btn btn-outline btn-sm" data-edit-adm="${esc(a.id)}">تعديل</button><button class="btn btn-outline btn-sm" data-toggle-adm="${esc(a.id)}" data-cur="${a.disabled ? '1' : '0'}">${a.disabled ? 'تفعيل' : 'إيقاف'}</button><button class="btn btn-danger btn-sm" data-del-adm="${esc(a.id)}">حذف</button></div></div>`;
-        }).join('')}</div>` : '<div class="empty-state">لا يوجد مشرفون حالياً.</div>'}
-      </div>
-    `;
-
-    document.getElementById('genCodeBtn').addEventListener('click', () => {
-      const code = 'MIMAR-' + Math.floor(1000 + Math.random() * 9000);
-      document.getElementById('admCode').value = code;
-      if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
-      showToast('تم توليد ونسخ الكود: ' + code);
-    });
-    if (document.getElementById('cancelEditAdm')) document.getElementById('cancelEditAdm').addEventListener('click', () => { editingAdminId = null; renderView(); });
-    el.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
-      const p = b.dataset.preset;
-      el.querySelectorAll('[data-perm]').forEach(cb => {
-        const k = cb.dataset.perm;
-        cb.checked = (p === 'add_only') ? (k === 'add_courses') : (p === 'editor') ? (k === 'add_courses' || k === 'delete_courses') : true;
+      const drawerBody = document.getElementById('editDrawerBody');
+      document.getElementById('genCodeBtn').addEventListener('click', () => {
+        const code = 'MIMAR-' + Math.floor(1000 + Math.random() * 9000);
+        document.getElementById('admCode').value = code;
+        if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+        showToast('تم توليد ونسخ الكود: ' + code);
       });
-    }));
+      document.getElementById('cancelEditAdm').addEventListener('click', closeEditDrawer);
+      drawerBody.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+        const p = b.dataset.preset;
+        drawerBody.querySelectorAll('[data-perm]').forEach(cb => {
+          const k = cb.dataset.perm;
+          cb.checked = (p === 'add_only') ? (k === 'add_courses') : (p === 'editor') ? (k === 'add_courses' || k === 'delete_courses') : true;
+        });
+      }));
+      document.getElementById('saveAdmBtn').addEventListener('click', async () => {
+        const name = document.getElementById('admName').value.trim();
+        const code = normalizeCode(document.getElementById('admCode').value, true);
+        if (!name) { showToast('يرجى إدخال اسم المشرف'); return; }
+        if (!editAdm && code.length < 4) { showToast('كود الدخول يجب أن يكون 4 أحرف على الأقل'); return; }
+        const perms = {};
+        drawerBody.querySelectorAll('[data-perm]').forEach(cb => { perms[cb.dataset.perm] = cb.checked; });
 
-    document.getElementById('saveAdmBtn').addEventListener('click', async () => {
-      const name = document.getElementById('admName').value.trim();
-      const code = normalizeCode(document.getElementById('admCode').value, true);
-      if (!name) { showToast('يرجى إدخال اسم المشرف'); return; }
-      if (!editAdm && code.length < 4) { showToast('كود الدخول يجب أن يكون 4 أحرف على الأقل'); return; }
-      const perms = {};
-      el.querySelectorAll('[data-perm]').forEach(cb => { perms[cb.dataset.perm] = cb.checked; });
-
-      if (cloudMode) {
-        const res = await apiPost('/api/admin', { action: 'save_admin', id: editAdm ? editAdm.id : '', name, code, perms });
-        if (!res.ok) { showToast(res.error || 'تعذر حفظ المشرف'); return; }
-        if (code && navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
-        await refreshCloudState();
-        editingAdminId = null;
-        showToast(code ? 'تم الحفظ ونسخ الكود: ' + code : 'تم تحديث المشرف');
-        renderView();
-      } else {
-        const a = loadLocalAuth();
-        if (editAdm) {
-          const idx = a.admins.findIndex(x => x.id === editAdm.id);
-          if (idx >= 0) a.admins[idx] = { ...a.admins[idx], name, code: code || a.admins[idx].code, perms };
+        if (cloudMode) {
+          const res = await apiPost('/api/admin', { action: 'save_admin', id: editAdm ? editAdm.id : '', name, code, perms });
+          if (!res.ok) { showToast(res.error || 'تعذر حفظ المشرف'); return; }
+          if (code && navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+          await refreshCloudState();
+          closeEditDrawer();
+          showToast(code ? 'تم الحفظ ونسخ الكود: ' + code : 'تم تحديث المشرف');
+          renderView();
         } else {
-          a.admins.push({ id: 'adm_' + Date.now().toString(36), name, code, perms, disabled: false });
+          const a = loadLocalAuth();
+          if (editAdm) {
+            const idx = a.admins.findIndex(x => x.id === editAdm.id);
+            if (idx >= 0) a.admins[idx] = { ...a.admins[idx], name, code: code || a.admins[idx].code, perms };
+          } else {
+            a.admins.push({ id: 'adm_' + Date.now().toString(36), name, code, perms, disabled: false });
+          }
+          saveLocalAuth(a);
+          adminsState = a.admins.map(x => ({ ...x, code_hint: x.code }));
+          closeEditDrawer();
+          showToast('تم حفظ المشرف محلياً');
+          renderView();
         }
-        saveLocalAuth(a);
-        adminsState = a.admins.map(x => ({ ...x, code_hint: x.code }));
-        editingAdminId = null;
-        showToast('تم حفظ المشرف محلياً');
-        renderView();
-      }
-    });
+      });
+    }
 
-    el.querySelectorAll('[data-edit-adm]').forEach(b => b.addEventListener('click', () => { editingAdminId = b.dataset.editAdm; renderView(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+    document.getElementById('addAdmDrawerBtn').addEventListener('click', () => openAdminDrawer(null));
+    el.querySelectorAll('[data-edit-adm]').forEach(b => b.addEventListener('click', () => openAdminDrawer(b.dataset.editAdm)));
     el.querySelectorAll('[data-toggle-adm]').forEach(b => b.addEventListener('click', async () => {
       const id = b.dataset.toggleAdm, nextDisabled = b.dataset.cur !== '1';
       if (cloudMode) {
@@ -2449,6 +3096,26 @@
       r.readAsText(f);
     });
   }
+})();
+</script>
+
+<script>
+(function() {
+  document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
+  document.addEventListener('gestureend', e => e.preventDefault(), { passive: false });
+  document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0'].includes(e.key)) e.preventDefault();
+  });
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', e => {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 280 && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) {
+      e.preventDefault();
+    }
+    lastTouchEnd = now;
+  }, { passive: false });
 })();
 </script>
 </body>

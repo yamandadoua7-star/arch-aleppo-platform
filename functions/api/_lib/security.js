@@ -1,5 +1,5 @@
-// Mimar Platform — Server-Side Security, Cryptography & Supabase REST Helpers
-// Runs strictly on Cloudflare Pages Functions (Edge). Zero secrets exposed to client.
+// Mimar Platform v7.0 — Hardened Edge Security, Crypto & Supabase Client
+// Zero secrets in browser. Zero raw DB errors leaked. CSRF + O(1) lookup + PBKDF2 + HttpOnly.
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -14,14 +14,26 @@ export function jsonRes(data, status = 200, extraHeaders = {}) {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow',
       ...extraHeaders
     }
   });
 }
 
+// Strict Same-Origin CSRF defense for state-changing requests
+export function verifySameOrigin(request) {
+  const reqOrigin = new URL(request.url).origin;
+  const origin = request.headers.get('Origin');
+  if (origin) return origin === reqOrigin;
+  const referer = request.headers.get('Referer');
+  if (referer) {
+    try { return new URL(referer).origin === reqOrigin; } catch { return false; }
+  }
+  return true;
+}
+
 export function normalizeCode(raw, uppercase = false) {
   let s = String(raw || '').trim();
-  // Convert Arabic-Indic and Eastern Arabic digits to Western 0-9
   s = s.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
        .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
   return uppercase ? s.toUpperCase() : s;
@@ -33,7 +45,7 @@ export function isValidHttpUrl(u) {
   if (s.startsWith('data:image/jpeg;base64,') || s.startsWith('data:image/png;base64,') || s.startsWith('data:image/webp;base64,')) {
     return s.length < 350000;
   }
-  if (/^[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|svg)$/.test(s)) return true;
+  if (/^(assets\/img\/)?[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|svg)$/.test(s)) return true;
   try {
     const parsed = new URL(s);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
@@ -92,9 +104,15 @@ export async function verifySecret(secret, expectedHash, saltHex) {
   return timingSafeEqual(hash, expectedHash);
 }
 
-// HMAC-SHA256 Signed Session Token (stored in HttpOnly; Secure; SameSite=Strict cookie)
 async function getHmacKey(secret) {
   return crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+
+// Fast O(1) lookup fingerprint for admin codes (prevents O(N) PBKDF2 CPU exhaustion)
+export async function computeCodeLookup(codeUpper, secret) {
+  const key = await getHmacKey(secret);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode('lk:' + codeUpper));
+  return toHex(sig).slice(0, 16);
 }
 
 export async function signSession(payload, secret) {
@@ -145,7 +163,6 @@ export async function hashIp(request, salt) {
   return toHex(buf).slice(0, 24);
 }
 
-// Supabase Server-Side REST Client (Service Role Key ONLY)
 export function getEnvConfig(env) {
   const url = (env.SUPABASE_URL || '').replace(/\/+$/, '');
   const key = env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -159,7 +176,7 @@ export async function sbFetch(env, path, opts = {}) {
   if (!cfg.configured) throw new Error('BACKEND_NOT_CONFIGURED');
   const headers = {
     'apikey': cfg.key,
-    'User-Agent': 'Mimar-Edge-Backend/1.0',
+    'User-Agent': 'Mimar-Edge-Backend/2.0',
     'Content-Type': 'application/json',
     ...(cfg.key.startsWith('eyJ') ? { 'Authorization': `Bearer ${cfg.key}` } : {}),
     ...(opts.headers || {})
@@ -172,13 +189,10 @@ export async function sbFetch(env, path, opts = {}) {
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (!res.ok) {
-    throw new Error(`SUPABASE_${res.status}: ${typeof data === 'string' ? data : JSON.stringify(data)}`);
-  }
+  if (!res.ok) throw new Error(`DB_ERROR_${res.status}`);
   return data;
 }
 
-// Privacy-preserving Rate Limiter backed by Supabase
 export async function checkRateLimit(env, bucketKey, maxAttempts, windowSec) {
   const now = Date.now();
   const rows = await sbFetch(env, `rate_limits?bucket_key=eq.${encodeURIComponent(bucketKey)}&select=*`);
@@ -217,7 +231,25 @@ export async function clearRateLimit(env, bucketKey) {
   await sbFetch(env, `rate_limits?bucket_key=eq.${encodeURIComponent(bucketKey)}`, { method: 'DELETE' });
 }
 
-// Ensure Owner account exists on first boot (hashed with PBKDF2-SHA256)
+
+export async function atomicRateLimit(env, bucketKey, maxAttempts, windowSec) {
+  try {
+    const res = await sbFetch(env, 'rpc/check_and_hit_rate_limit', {
+      method: 'POST',
+      body: { p_bucket: bucketKey, p_max: maxAttempts, p_window_sec: windowSec }
+    });
+    if (Array.isArray(res) && res[0] && typeof res[0].allowed === 'boolean') {
+      return { allowed: res[0].allowed, retryAfterSec: res[0].retry_after_sec || windowSec };
+    }
+  } catch {
+    // Fallback if RPC not yet migrated
+  }
+  const rl = await checkRateLimit(env, bucketKey, maxAttempts, windowSec);
+  if (!rl.allowed) return rl;
+  await recordRateHit(env, bucketKey, windowSec);
+  return { allowed: true, retryAfterSec: 0 };
+}
+
 export async function ensureOwnerExists(env) {
   const rows = await sbFetch(env, 'admin_users?id=eq.owner&select=*');
   if (Array.isArray(rows) && rows.length > 0) return rows[0];
@@ -226,7 +258,7 @@ export async function ensureOwnerExists(env) {
   const owner = {
     id: 'owner',
     role: 'owner',
-    name: 'م. يمان دادوع',
+    name: 'م. يمان دعدوع',
     code_hint: 'المالك',
     code_hash: hash,
     code_salt: salt,
@@ -241,7 +273,6 @@ export async function ensureOwnerExists(env) {
   return owner;
 }
 
-// Verify active session cookie + live DB user status & permissions
 export async function requireSession(request, env) {
   const cfg = getEnvConfig(env);
   if (!cfg.configured) return { error: jsonRes({ error: 'BACKEND_NOT_CONFIGURED' }, 503) };
@@ -250,12 +281,19 @@ export async function requireSession(request, env) {
   if (!claims || !claims.uid) {
     return { error: jsonRes({ error: 'UNAUTHORIZED' }, 401, { 'Set-Cookie': clearSessionCookie() }) };
   }
-  const rows = await sbFetch(env, `admin_users?id=eq.${encodeURIComponent(claims.uid)}&select=id,role,name,perms,disabled`);
+  let rows;
+  try {
+    rows = await sbFetch(env, `admin_users?id=eq.${encodeURIComponent(claims.uid)}&select=id,role,name,perms,disabled,token_version`);
+  } catch {
+    rows = await sbFetch(env, `admin_users?id=eq.${encodeURIComponent(claims.uid)}&select=id,role,name,perms,disabled`);
+  }
   const user = Array.isArray(rows) ? rows[0] : null;
-  if (!user || user.disabled) {
+  if (!user || user.disabled || (claims.tv && user.token_version && Number(claims.tv) !== Number(user.token_version))) {
     return { error: jsonRes({ error: 'SESSION_REVOKED' }, 401, { 'Set-Cookie': clearSessionCookie() }) };
   }
-  return { user };
+  const cleanPerms = { ...(user.perms || {}) };
+  delete cleanPerms._lk;
+  return { user: { ...user, perms: cleanPerms } };
 }
 
 export function hasPerm(user, perm) {

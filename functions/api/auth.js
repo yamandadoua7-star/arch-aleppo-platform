@@ -1,26 +1,21 @@
 import {
   addAudit, buildSessionCookie, checkRateLimit, clearRateLimit, clearSessionCookie,
-  ensureOwnerExists, getEnvConfig, hashIp, jsonRes, normalizeCode, recordRateHit,
-  requireSession, sbFetch, signSession, verifySecret
+  computeCodeLookup, ensureOwnerExists, getEnvConfig, hashIp, jsonRes, normalizeCode,
+  recordRateHit, requireSession, sbFetch, signSession, verifySameOrigin, verifySecret
 } from './_lib/security.js';
 
-// GET /api/auth — verify existing HttpOnly session
 export async function onRequestGet({ request, env }) {
   const cfg = getEnvConfig(env);
-  if (!cfg.configured) {
-    return jsonRes({ configured: false, authenticated: false }, 200);
-  }
+  if (!cfg.configured) return jsonRes({ configured: false, authenticated: false }, 200);
   const { user, error } = await requireSession(request, env);
   if (error) return jsonRes({ configured: true, authenticated: false }, 200);
   return jsonRes({ configured: true, authenticated: true, user }, 200);
 }
 
-// POST /api/auth — login with PBKDF2-SHA256 verification + brute-force protection
 export async function onRequestPost({ request, env }) {
+  if (!verifySameOrigin(request)) return jsonRes({ error: 'طلب غير مصرح به' }, 403);
   const cfg = getEnvConfig(env);
-  if (!cfg.configured) {
-    return jsonRes({ configured: false, error: 'BACKEND_NOT_CONFIGURED' }, 503);
-  }
+  if (!cfg.configured) return jsonRes({ configured: false, error: 'BACKEND_NOT_CONFIGURED' }, 503);
 
   let body;
   try { body = await request.json(); } catch { return jsonRes({ error: 'طلب غير صالح' }, 400); }
@@ -36,28 +31,52 @@ export async function onRequestPost({ request, env }) {
   try {
     const ipHash = await hashIp(request, cfg.secret);
     const bucket = `login:${ipHash}`;
-    const rl = await checkRateLimit(env, bucket, 5, 900); // 5 attempts per 15 min
+    const rl = await checkRateLimit(env, bucket, 5, 900);
     if (!rl.allowed) {
       const mins = Math.max(1, Math.ceil((rl.retryAfter || 60) / 60));
       return jsonRes({ error: `تم تجاوز عدد المحاولات المسموحة. حاول مجدداً بعد ${mins} دقيقة.` }, 429);
     }
+
     await ensureOwnerExists(env);
-    const users = await sbFetch(env, 'admin_users?select=id,role,name,code_hash,code_salt,perms,disabled');
+    let users;
+    try {
+      users = await sbFetch(env, 'admin_users?select=id,role,name,code_hash,code_salt,perms,disabled,token_version');
+    } catch {
+      users = await sbFetch(env, 'admin_users?select=id,role,name,code_hash,code_salt,perms,disabled');
+    }
+    const lookup = await computeCodeLookup(codeUpper, cfg.secret);
+
     let matched = null;
 
-    for (const u of (users || [])) {
-      // Owner password preserves case (with Arabic numeral normalization); admin codes are case-insensitive
-      const candidate = u.role === 'owner' ? codeExact : codeUpper;
-      const ok = await verifySecret(candidate, u.code_hash, u.code_salt);
-      if (ok) {
-        matched = u;
-        break;
+    // 1. Check Owner first (1 PBKDF2 call)
+    const owner = (users || []).find(u => u.role === 'owner');
+    if (owner) {
+      if (await verifySecret(codeExact, owner.code_hash, owner.code_salt)) {
+        matched = owner;
+      } else if (codeUpper !== codeExact && await verifySecret(codeUpper, owner.code_hash, owner.code_salt)) {
+        matched = owner;
       }
-      // Fallback for owner if typed uppercase/lowercase accidentally on initial numeric/simple code
-      if (u.role === 'owner' && codeUpper !== codeExact) {
-        if (await verifySecret(codeUpper, u.code_hash, u.code_salt)) {
-          matched = u;
-          break;
+    }
+
+    // 2. O(1) lookup for admins with _lk fingerprint (1 PBKDF2 call regardless of team size!)
+    if (!matched) {
+      const admins = (users || []).filter(u => u.role === 'admin');
+      const fastHit = admins.find(u => u.perms && u.perms._lk === lookup);
+      if (fastHit) {
+        if (await verifySecret(codeUpper, fastHit.code_hash, fastHit.code_salt)) matched = fastHit;
+      } else {
+        // Backward-compatible fallback for legacy admin rows created before v7.0 (no _lk yet)
+        const legacyAdmins = admins.filter(u => !(u.perms && u.perms._lk));
+        for (const u of legacyAdmins) {
+          if (await verifySecret(codeUpper, u.code_hash, u.code_salt)) {
+            matched = u;
+            // Upgrade row with _lk asynchronously for O(1) future logins
+            sbFetch(env, `admin_users?id=eq.${encodeURIComponent(u.id)}`, {
+              method: 'PATCH',
+              body: { perms: { ...(u.perms || {}), _lk: lookup } }
+            }).catch(() => {});
+            break;
+          }
         }
       }
     }
@@ -72,21 +91,19 @@ export async function onRequestPost({ request, env }) {
     }
 
     await clearRateLimit(env, bucket);
-    const sessionUser = { id: matched.id, role: matched.role, name: matched.name, perms: matched.perms || {} };
+    const cleanPerms = { ...(matched.perms || {}) };
+    delete cleanPerms._lk;
+    const sessionUser = { id: matched.id, role: matched.role, name: matched.name, perms: cleanPerms };
     const token = await signSession({ uid: matched.id, role: matched.role }, cfg.secret);
     await addAudit(env, sessionUser, 'تسجيل دخول', matched.name);
 
-    return jsonRes(
-      { ok: true, user: sessionUser },
-      200,
-      { 'Set-Cookie': buildSessionCookie(token) }
-    );
-  } catch (err) {
-    return jsonRes({ error: 'تعذر الاتصال بقاعدة البيانات: ' + String(err && err.message || '').slice(0, 120) }, 500);
+    return jsonRes({ ok: true, user: sessionUser }, 200, { 'Set-Cookie': buildSessionCookie(token) });
+  } catch {
+    return jsonRes({ error: 'تعذر الاتصال بالخادم، حاول مجدداً' }, 500);
   }
 }
 
-// DELETE /api/auth — logout & revoke cookie
-export async function onRequestDelete() {
+export async function onRequestDelete({ request }) {
+  if (!verifySameOrigin(request)) return jsonRes({ error: 'طلب غير مصرح به' }, 403);
   return jsonRes({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie() });
 }
