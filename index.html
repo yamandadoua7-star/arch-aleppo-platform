@@ -1633,12 +1633,51 @@
       return queryTokens.some(tok => tok.length >= 2 && h.includes(tok));
     }
 
+    function getFaviconFallback(urlStr) {
+      try {
+        const u = new URL(urlStr);
+        if (u.hostname) return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(u.hostname) + '&sz=128';
+      } catch {}
+      return '';
+    }
+
+    function hydrateSeedIcons(d) {
+      if (!d || typeof d !== 'object') return d;
+      if (Array.isArray(d.ai_tools) && Array.isArray(SEED_DATA.ai_tools)) {
+        d.ai_tools.forEach(t => {
+          if (!t.imgKey) {
+            const m = SEED_DATA.ai_tools.find(s => s.id === t.id || (s.title && t.title && s.title.toLowerCase() === t.title.toLowerCase()));
+            if (m && m.imgKey) t.imgKey = m.imgKey;
+            else if (t.url) t.imgKey = getFaviconFallback(t.url);
+          }
+        });
+      }
+      if (Array.isArray(d.channels) && Array.isArray(SEED_DATA.channels)) {
+        d.channels.forEach(c => {
+          if (!c.imgKey) {
+            const m = SEED_DATA.channels.find(s => s.id === c.id || (s.title && c.title && s.title.toLowerCase() === c.title.toLowerCase()));
+            if (m && m.imgKey) c.imgKey = m.imgKey;
+            else if (c.url) c.imgKey = getFaviconFallback(c.url);
+          }
+        });
+      }
+      if (Array.isArray(d.programs) && Array.isArray(SEED_DATA.programs)) {
+        d.programs.forEach(p => {
+          if (!p.cover) {
+            const m = SEED_DATA.programs.find(s => s.id === p.id || (s.name && p.name && s.name.toLowerCase() === p.name.toLowerCase()));
+            if (m && m.cover) p.cover = m.cover;
+          }
+        });
+      }
+      return d;
+    }
+
     function loadAppData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.programs) && Array.isArray(parsed.courses)) return parsed;
+          if (parsed && Array.isArray(parsed.programs) && Array.isArray(parsed.courses)) return hydrateSeedIcons(parsed);
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(SEED_DATA));
