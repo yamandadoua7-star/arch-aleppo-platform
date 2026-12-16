@@ -189,7 +189,7 @@ export async function onRequestGet(context) {
   }
   try {
     const cfg = getEnvConfig(env);
-    const ipH = await hashIp(request, cfg.sessionSecret);
+    const ipH = await hashIp(request, cfg.secret);
     const rl = await atomicRateLimit(env, `playlist:${ipH}`, 40, 600);
     if (!rl.allowed) {
       return new Response(JSON.stringify({ error: 'Rate limit exceeded', videos: [] }), { status: 429, headers: makeHeaders(false) });

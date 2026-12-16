@@ -115,8 +115,8 @@ export async function computeCodeLookup(codeUpper, secret) {
   return toHex(sig).slice(0, 16);
 }
 
-export async function signSession(payload, secret) {
-  const body = { ...payload, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC };
+export async function signSession(payload, secret, ttlSec = SESSION_TTL_SEC) {
+  const body = { ...payload, exp: Math.floor(Date.now() / 1000) + ttlSec };
   const bodyB64 = toB64Url(enc.encode(JSON.stringify(body)));
   const key = await getHmacKey(secret);
   const sig = await crypto.subtle.sign('HMAC', key, enc.encode(bodyB64));
@@ -168,7 +168,7 @@ export function getEnvConfig(env) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY || '';
   const secret = env.SESSION_SECRET || '';
   const ownerInit = env.OWNER_INITIAL_PASS || '2026';
-  return { url, key, secret, ownerInit, configured: Boolean(url && key && secret) };
+  return { url, key, secret, sessionSecret: secret, ownerInit, configured: Boolean(url && key && secret) };
 }
 
 export async function sbFetch(env, path, opts = {}) {

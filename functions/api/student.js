@@ -86,7 +86,7 @@ async function getActiveStudent(request, env) {
   const cfg = getEnvConfig(env);
   const raw = getCookie(request, STUDENT_COOKIE);
   if (!raw) return null;
-  const claims = await verifySession(raw, cfg.sessionSecret);
+  const claims = await verifySession(raw, cfg.secret);
   if (!claims || claims.role !== 'student' || !claims.sid) return null;
   const rows = await fetchStudentByQuery(env, `id=eq.${encodeURIComponent(claims.sid)}`);
   const st = Array.isArray(rows) && rows[0] ? rows[0] : null;
@@ -211,7 +211,7 @@ export async function onRequestPost({ request, env }) {
       if (!expectedClientId) {
         return jsonRes({ error: 'لم يتم تفعيل تسجيل الدخول عبر Google على الخادم بعد (GOOGLE_CLIENT_ID غير مضبوط).' }, 503);
       }
-      const ipH = await hashIp(request, cfg.sessionSecret);
+      const ipH = await hashIp(request, cfg.secret);
       const rl = await atomicRateLimit(env, `st_google:${ipH}`, 20, 600);
       if (!rl.allowed) return jsonRes({ error: 'محاولات كثيرة، يرجى المحاولة بعد قليل' }, 429);
 
@@ -280,7 +280,7 @@ export async function onRequestPost({ request, env }) {
 
       const token = await signSession(
         { sid: st.id, role: 'student', tv: st.token_version || 1 },
-        cfg.sessionSecret,
+        cfg.secret,
         STUDENT_TTL_SEC
       );
       return jsonRes(
@@ -309,7 +309,7 @@ export async function onRequestPost({ request, env }) {
       if (!isValidEmail(email)) return jsonRes({ error: 'صيغة البريد الإلكتروني غير صحيحة' }, 400);
       if (pass.length < 6 || pass.length > 100) return jsonRes({ error: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' }, 400);
 
-      const ipH = await hashIp(request, cfg.sessionSecret);
+      const ipH = await hashIp(request, cfg.secret);
       const rl = await atomicRateLimit(env, `st_reg:${ipH}`, 8, 3600);
       if (!rl.allowed) return jsonRes({ error: 'تم إنشاء عدة حسابات مؤخراً، يرجى المحاولة لاحقاً' }, 429);
 
@@ -326,7 +326,7 @@ export async function onRequestPost({ request, env }) {
         body: { id, email, name, avatar: '', pass_hash: hash, pass_salt: salt, token_version: 1, progress }
       });
 
-      const token = await signSession({ sid: id, role: 'student', tv: 1 }, cfg.sessionSecret, STUDENT_TTL_SEC);
+      const token = await signSession({ sid: id, role: 'student', tv: 1 }, cfg.secret, STUDENT_TTL_SEC);
       return jsonRes(
         { ok: true, student: { id, name, email, avatar: '', isGoogle: false, progress } },
         200,
@@ -340,7 +340,7 @@ export async function onRequestPost({ request, env }) {
       const pass = String(body.password || '');
       if (!isValidEmail(email) || !pass) return jsonRes({ error: 'يرجى إدخال البريد وكلمة المرور' }, 400);
 
-      const ipH = await hashIp(request, cfg.sessionSecret);
+      const ipH = await hashIp(request, cfg.secret);
       const rlKey = `st_login:${ipH}`;
       const rl = await atomicRateLimit(env, rlKey, 10, 900);
       if (!rl.allowed) return jsonRes({ error: 'محاولات كثيرة فاشلة، يرجى المحاولة بعد 15 دقيقة' }, 429);
@@ -361,7 +361,7 @@ export async function onRequestPost({ request, env }) {
       await clearRateLimit(env, rlKey);
       const token = await signSession(
         { sid: st.id, role: 'student', tv: st.token_version || 1 },
-        cfg.sessionSecret,
+        cfg.secret,
         STUDENT_TTL_SEC
       );
       return jsonRes(
@@ -413,7 +413,7 @@ export async function onRequestPost({ request, env }) {
         method: 'PATCH',
         body: { pass_hash: hash, pass_salt: salt, token_version: nextTv, updated_at: new Date().toISOString() }
       });
-      const token = await signSession({ sid: st.id, role: 'student', tv: nextTv }, cfg.sessionSecret, STUDENT_TTL_SEC);
+      const token = await signSession({ sid: st.id, role: 'student', tv: nextTv }, cfg.secret, STUDENT_TTL_SEC);
       return jsonRes({ ok: true }, 200, { 'Set-Cookie': studentCookieHeader(token) });
     }
 
