@@ -67,3 +67,7 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.check_and_hit_rate_limit(TEXT, INTEGER, INTEGER) TO service_role;
+
+-- v8.6: Track student device & approximate geo location (city, country from Cloudflare edge)
+ALTER TABLE public.student_users ADD COLUMN IF NOT EXISTS device_info TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.student_users ADD COLUMN IF NOT EXISTS geo_location TEXT NOT NULL DEFAULT '';

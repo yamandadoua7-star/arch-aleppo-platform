@@ -39,6 +39,63 @@ function b64UrlToUint8(str) {
   return out;
 }
 
+
+function extractClientMeta(request) {
+  const ua = String(request.headers.get('User-Agent') || '');
+  let os = 'جهاز غير معروف';
+  let model = '';
+  const androidM = ua.match(/Android\s+([0-9.]+)(?:;\s*([^;)]+))?/i);
+  if (androidM) {
+    os = 'Android';
+    const rawModel = (androidM[2] || '').replace(/Build\/.*/i, '').trim();
+    if (rawModel && rawModel.toLowerCase() !== 'k' && rawModel.toLowerCase() !== 'mobile') {
+      model = rawModel.slice(0, 32);
+    }
+  } else if (/iPhone/i.test(ua)) {
+    os = 'iPhone (iOS)';
+  } else if (/iPad/i.test(ua)) {
+    os = 'iPad (iPadOS)';
+  } else if (/Windows NT/i.test(ua)) {
+    os = 'Windows';
+  } else if (/Macintosh|Mac OS X/i.test(ua)) {
+    os = 'macOS';
+  } else if (/Linux/i.test(ua)) {
+    os = 'Linux';
+  }
+
+  let browser = '';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/OPR\//i.test(ua)) browser = 'Opera';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+  else if (/Safari\//i.test(ua)) browser = 'Safari';
+
+  const parts = [model ? `${os} (${model})` : os];
+  if (browser) parts.push(browser);
+  const deviceInfo = cleanText(parts.join(' · '), 90);
+
+  const cf = request.cf || {};
+  const city = cleanText(cf.city || '', 50);
+  const country = cleanText(cf.country || '', 12);
+  const geoLocation = city && country ? `${city}, ${country}` : (country || city || 'غير محدد');
+
+  return { deviceInfo, geoLocation };
+}
+
+async function patchStudentMeta(env, id, meta) {
+  if (!id || !meta) return;
+  try {
+    await sbFetch(env, `student_users?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: {
+        device_info: meta.deviceInfo,
+        geo_location: meta.geoLocation,
+        updated_at: new Date().toISOString()
+      }
+    });
+  } catch { /* ignore if v8.6 columns not yet migrated */ }
+}
+
 function randomSecretHex(bytes = 32) {
   const arr = new Uint8Array(bytes);
   crypto.getRandomValues(arr);
@@ -204,6 +261,7 @@ export async function onRequestPost({ request, env }) {
     const cfg = getEnvConfig(env);
     const body = await request.json().catch(() => ({}));
     const action = String(body.action || '');
+    const clientMeta = extractClientMeta(request);
 
     // 1. GOOGLE SIGN-IN (Hardened against Pre-Account Takeover)
     if (action === 'google') {
@@ -278,6 +336,7 @@ export async function onRequestPost({ request, env }) {
         st.avatar = gUser.avatar;
       }
 
+      await patchStudentMeta(env, st.id, clientMeta);
       const token = await signSession(
         { sid: st.id, role: 'student', tv: st.token_version || 1 },
         cfg.secret,
@@ -326,6 +385,7 @@ export async function onRequestPost({ request, env }) {
         body: { id, email, name, avatar: '', pass_hash: hash, pass_salt: salt, token_version: 1, progress }
       });
 
+      await patchStudentMeta(env, id, clientMeta);
       const token = await signSession({ sid: id, role: 'student', tv: 1 }, cfg.secret, STUDENT_TTL_SEC);
       return jsonRes(
         { ok: true, student: { id, name, email, avatar: '', isGoogle: false, progress } },
@@ -359,6 +419,7 @@ export async function onRequestPost({ request, env }) {
         return jsonRes({ error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' }, 401);
       }
       await clearRateLimit(env, rlKey);
+      await patchStudentMeta(env, st.id, clientMeta);
       const token = await signSession(
         { sid: st.id, role: 'student', tv: st.token_version || 1 },
         cfg.secret,

@@ -1519,6 +1519,58 @@
       }
     }
 
+  
+    /* === Mimar v8.6 Frosted-Glass Confirm Delete Modal & Students Page === */
+    .confirm-overlay {
+      position: fixed; inset: 0; z-index: 9990;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .confirm-overlay.open { display: flex; }
+    .confirm-box {
+      width: 100%; max-width: 410px; border-radius: 22px; padding: 24px 22px 20px;
+      background: var(--surface); border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28); text-align: center;
+      animation: admPopIn .18s cubic-bezier(.22,1,.36,1);
+    }
+    @keyframes admPopIn { from { opacity:0; transform: scale(.94) translateY(6px); } to { opacity:1; transform: scale(1) translateY(0); } }
+    .confirm-ico {
+      width: 52px; height: 52px; border-radius: 16px; margin: 0 auto 14px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(220, 38, 38, 0.12); color: #DC2626;
+    }
+    .confirm-title { font-size: 17px; font-weight: 900; color: var(--text); margin-bottom: 6px; }
+    .confirm-msg { font-size: 13.5px; color: var(--text-muted); line-height: 1.65; margin-bottom: 18px; }
+    .confirm-acts { display: flex; gap: 10px; justify-content: center; }
+    .confirm-acts .btn { flex: 1; justify-content: center; height: 42px; font-weight: 800; }
+    .st-cards-grid { display: flex; flex-direction: column; gap: 10px; }
+    .st-row-card {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 15px 16px; border-radius: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      transition: border-color .18s, box-shadow .18s;
+    }
+    .st-row-card:hover { border-color: rgba(37, 99, 235, 0.35); box-shadow: 0 8px 24px rgba(15,23,42,0.06); }
+    .st-ident { display: flex; align-items: center; gap: 12px; min-width: 220px; flex: 1; }
+    .st-av {
+      width: 42px; height: 42px; border-radius: 14px; flex-shrink: 0; overflow: hidden;
+      background: linear-gradient(135deg, #2563EB, #4F46E5); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px;
+    }
+    .st-av img { width: 100%; height: 100%; object-fit: cover; }
+    .st-meta-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .st-pill {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--surface-alt, rgba(148,163,184,0.12)); color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .st-pill.google { background: rgba(37,99,235,0.10); color: #2563EB; border-color: rgba(37,99,235,0.22); }
+    .st-pill.active { background: rgba(16,185,129,0.12); color: #059669; border-color: rgba(16,185,129,0.25); }
+    .st-pill.disabled { background: rgba(220,38,38,0.12); color: #DC2626; border-color: rgba(220,38,38,0.25); }
+    .st-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
   </style>
 </head>
 <body>
@@ -1654,6 +1706,7 @@
     sections: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
     ai_channels: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>',
     announcements: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+    students: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     team: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     security: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
   };
@@ -2035,7 +2088,44 @@
   }
 
   function isPreviewMode() { return Boolean(window.__MIMAR_PREVIEW_MODE__); }
-    function renderView() {
+    
+  function askConfirmModal(title, msg, okText = 'تأكيد الحذف') {
+    return new Promise(resolve => {
+      const ov = document.getElementById('confirmDeleteOverlay');
+      const tEl = document.getElementById('confirmModalTitle');
+      const mEl = document.getElementById('confirmModalMsg');
+      const okBtn = document.getElementById('confirmModalOk');
+      const cancelBtn = document.getElementById('confirmModalCancel');
+      if (!ov) { resolve(window.confirm(msg || title)); return; }
+      tEl.textContent = title || 'تأكيد الحذف';
+      mEl.textContent = msg || 'هل أنت متأكد؟';
+      okBtn.textContent = okText;
+      ov.classList.add('open');
+      const done = (val) => {
+        ov.classList.remove('open');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+        ov.onclick = null;
+        resolve(val);
+      };
+      okBtn.onclick = () => done(true);
+      cancelBtn.onclick = () => done(false);
+      ov.onclick = (e) => { if (e.target === ov) done(false); };
+    });
+  }
+
+  function formatStudentDate(iso) {
+    if (!iso) return 'غير مسجّل';
+    try {
+      const d = new Date(iso);
+      return new Intl.DateTimeFormat('ar-EG', {
+        year: 'numeric', month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      }).format(d);
+    } catch { return String(iso).slice(0, 16).replace('T', ' '); }
+  }
+
+  function renderView() {
     const el = document.getElementById('adminContent');
     const titleEl = document.getElementById('pageTitle');
     const subEl = document.getElementById('pageSub');
@@ -2065,6 +2155,10 @@
       titleEl.textContent = 'الإعلانات والاقتراحات';
       subEl.textContent = `${suggestionsState.length} اقتراح`;
       renderAnnouncements(el);
+    } else if (activeTab === 'students') {
+      titleEl.textContent = 'الطلاب المسجّلون';
+      subEl.textContent = `${(studentsState || []).length} طالب`;
+      renderStudents(el);
     } else if (activeTab === 'team') {
       titleEl.textContent = 'المشرفون والصلاحيات';
       subEl.textContent = `${adminsState.length} مشرف`;
@@ -2405,7 +2499,7 @@
           </div>
         `).join('');
 
-        box.querySelectorAll('[data-del-step]').forEach(b => b.addEventListener('click', () => {
+        box.querySelectorAll('[data-del-step]').forEach(b => b.addEventListener('click', async () => { if (!(await askConfirmModal('حذف خطوة', 'هل أنت متأكد من حذف هذه الخطوة من خريطة التعلم؟'))) return;
           syncDraftFromDom();
           progStepsDraft.splice(parseInt(b.dataset.delStep, 10), 1);
           if (!progStepsDraft.length) progStepsDraft.push({ label: 'أولاً', text: '' });
@@ -2516,7 +2610,7 @@
       const pid = b.dataset.delProg;
       const d = JSON.parse(JSON.stringify(getCatalog()));
       const p = d.programs.find(x => x.id === pid);
-      if (!confirm('حذف برنامج "' + (p ? p.name : pid) + '" وجميع كورساته؟')) return;
+      if (!(await askConfirmModal('حذف برنامج معماري', 'هل أنت متأكد من حذف برنامج "' + (p ? p.name : pid) + '" وجميع كورساته نهائياً؟'))) return;
       d.programs = d.programs.filter(x => x.id !== pid);
       d.courses = d.courses.filter(c => c.track !== pid);
       if (await persistCatalog(d, 'programs', 'حذف برنامج', p ? p.name : pid)) { showToast('تم حذف البرنامج'); renderView(); }
@@ -2642,7 +2736,7 @@
       const cid = b.dataset.delC;
       const d = JSON.parse(JSON.stringify(getCatalog()));
       const c = d.courses.find(x => x.id === cid);
-      if (!confirm('حذف كورس "' + (c ? c.title : cid) + '"؟')) return;
+      if (!(await askConfirmModal('حذف كورس', 'هل أنت متأكد من حذف كورس "' + (c ? c.title : cid) + '" نهائياً؟'))) return;
       d.courses = d.courses.filter(x => x.id !== cid);
       if (await persistCatalog(d, 'courses_del', 'حذف كورس', c ? c.title : cid)) { showToast('تم حذف الكورس'); renderView(); }
     }));
@@ -2707,7 +2801,7 @@
       const sid = b.dataset.delSec;
       const d = JSON.parse(JSON.stringify(getCatalog()));
       const s = d.custom_sections.find(x => x.id === sid);
-      if (!confirm('حذف قسم "' + (s ? s.title : sid) + '" بالكامل؟')) return;
+      if (!(await askConfirmModal('حذف قسم مخصّص', 'هل أنت متأكد من حذف قسم "' + (s ? s.title : sid) + '" وجميع عناصره؟'))) return;
       d.custom_sections = d.custom_sections.filter(x => x.id !== sid);
       if (await persistCatalog(d, 'sections', 'حذف قسم مخصّص', s ? s.title : sid)) { showToast('تم حذف القسم'); renderView(); }
     }));
@@ -2725,6 +2819,7 @@
         if (await persistCatalog(d, 'sections', 'إضافة عنصر في ' + s.title, title)) { showToast('تمت الإضافة'); renderView(); }
       });
       el.querySelectorAll('[data-del-item]').forEach(b => b.addEventListener('click', async () => {
+        if (!(await askConfirmModal('حذف عنصر', 'هل أنت متأكد من حذف هذا العنصر من القسم؟'))) return;
         const d = JSON.parse(JSON.stringify(getCatalog()));
         const s = d.custom_sections.find(x => x.id === activeSec.id);
         if (!s) return;
@@ -2778,8 +2873,8 @@
       d.channels.push({ id: 'ch_' + Date.now().toString(36), title, url, type: document.getElementById('chType').value.trim() || 'مرجع', desc: document.getElementById('chDesc').value.trim() });
       if (await persistCatalog(d, 'ai_channels', 'إضافة مرجع', title)) { showToast('تمت الإضافة'); renderView(); }
     });
-    el.querySelectorAll('[data-del-ai]').forEach(b => b.addEventListener('click', async () => { const d = JSON.parse(JSON.stringify(getCatalog())); d.ai_tools = d.ai_tools.filter(x => x.id !== b.dataset.delAi); await persistCatalog(d, 'ai_channels', 'حذف أداة ذكاء', b.dataset.delAi); renderView(); }));
-    el.querySelectorAll('[data-del-ch]').forEach(b => b.addEventListener('click', async () => { const d = JSON.parse(JSON.stringify(getCatalog())); d.channels = d.channels.filter(x => x.id !== b.dataset.delCh); await persistCatalog(d, 'ai_channels', 'حذف مرجع', b.dataset.delCh); renderView(); }));
+    el.querySelectorAll('[data-del-ai]').forEach(b => b.addEventListener('click', async () => { if (!(await askConfirmModal('حذف أداة ذكاء', 'هل أنت متأكد من حذف هذه الأداة نهائياً؟'))) return; const d = JSON.parse(JSON.stringify(getCatalog())); d.ai_tools = d.ai_tools.filter(x => x.id !== b.dataset.delAi); await persistCatalog(d, 'ai_channels', 'حذف أداة ذكاء', b.dataset.delAi); showToast('تم حذف الأداة'); renderView(); }));
+    el.querySelectorAll('[data-del-ch]').forEach(b => b.addEventListener('click', async () => { if (!(await askConfirmModal('حذف قناة / مرجع', 'هل أنت متأكد من حذف هذا المرجع نهائياً؟'))) return; const d = JSON.parse(JSON.stringify(getCatalog())); d.channels = d.channels.filter(x => x.id !== b.dataset.delCh); await persistCatalog(d, 'ai_channels', 'حذف مرجع', b.dataset.delCh); showToast('تم حذف المرجع'); renderView(); }));
   }
 
   // 6. ANNOUNCEMENTS & SUGGESTIONS
@@ -2806,6 +2901,7 @@
       if (await persistCatalog(d, 'announcements', 'تحديث الإعلان', d.announcement || 'إخفاء')) showToast('تم تحديث الإعلان');
     });
     el.querySelectorAll('[data-del-sug]').forEach(b => b.addEventListener('click', async () => {
+      if (!(await askConfirmModal('حذف اقتراح', 'هل أنت متأكد من حذف هذا الاقتراح؟'))) return;
       const sid = b.dataset.delSug;
       if (cloudMode) {
         const r = await apiPost('/api/admin', { action: 'delete_suggestion', id: Number(sid) });
@@ -2822,77 +2918,86 @@
   // 7. TEAM & RBAC (Owner Only)
   
     function renderStudents(el) {
+      const listAll = Array.isArray(studentsState) ? studentsState : [];
       const q = (studentSearchQ || '').trim().toLowerCase();
-      const filtered = (studentsState || []).filter(s => !q || (s.name || '').toLowerCase().includes(q) || (s.email || '').toLowerCase().includes(q));
-      const gCount = (studentsState || []).filter(s => s.isGoogle).length;
-      const eCount = (studentsState || []).length - gCount;
-      const activeCount = (studentsState || []).filter(s => !s.disabled).length;
+      const filtered = listAll.filter(s => {
+        if (!q) return true;
+        return [s.name, s.email, s.device_info, s.geo_location].some(v => String(v || '').toLowerCase().includes(q));
+      });
+      const gCount = listAll.filter(s => s.isGoogle).length;
+      const eCount = listAll.length - gCount;
+      const activeCount = listAll.filter(s => !s.disabled).length;
 
       el.innerHTML = `
-        <div class="sec-head">
-          <div>
-            <h2>حسابات الطلاب (${(studentsState || []).length})</h2>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="studentSearchInp" class="inp" style="width:220px;" placeholder="بحث بالاسم أو البريد..." value="${esc(studentSearchQ)}" />
-          </div>
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          <div class="kpi-card"><div class="kpi-v">${listAll.length}</div><div class="kpi-l">إجمالي الطلاب</div></div>
+          <div class="kpi-card"><div class="kpi-v">${activeCount}</div><div class="kpi-l">حسابات نشطة</div></div>
+          <div class="kpi-card"><div class="kpi-v">${gCount}</div><div class="kpi-l">تسجيل Google</div></div>
+          <div class="kpi-card"><div class="kpi-v">${eCount}</div><div class="kpi-l">تسجيل بالبريد</div></div>
         </div>
         ${lastTempPassBanner ? `
           <div class="temp-pass-alert">
             <div>كلمة المرور المؤقتة للطالب <strong>${esc(lastTempPassBanner.name)}</strong>: <span class="temp-pass-code">${esc(lastTempPassBanner.pass)}</span></div>
             <div style="display:flex;gap:6px;">
-              <button class="btn-sm" id="copyTempPassBtn">نسخ</button>
-              <button class="btn-sm" id="closeTempPassBtn">إغلاق</button>
+              <button class="btn btn-outline btn-sm" id="copyTempPassBtn" type="button">نسخ</button>
+              <button class="btn btn-outline btn-sm" id="closeTempPassBtn" type="button">إغلاق</button>
             </div>
           </div>
         ` : ''}
-        <div class="kpi-grid" style="margin-bottom:16px;">
-          <div class="kpi-card"><div class="kpi-v">${(studentsState || []).length}</div><div class="kpi-l">إجمالي الطلاب</div></div>
-          <div class="kpi-card"><div class="kpi-v">${activeCount}</div><div class="kpi-l">حسابات نشطة</div></div>
-          <div class="kpi-card"><div class="kpi-v">${gCount}</div><div class="kpi-l">دخول Google</div></div>
-          <div class="kpi-card"><div class="kpi-v">${eCount}</div><div class="kpi-l">دخول بالبريد</div></div>
+        <div class="card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <input id="studentSearchInp" class="input" style="max-width:340px;flex:1;" placeholder="ابحث بالاسم، البريد، الجهاز، أو المدينة..." value="${esc(studentSearchQ)}" />
+          <button class="btn btn-outline btn-sm" id="refreshStudentsBtn" type="button">تحديث القائمة</button>
         </div>
-        <div class="card">
-          ${!filtered.length ? '<div style="padding:28px;text-align:center;color:var(--muted);">لا يوجد طلاب مسجّلون بعد.</div>' : `
-            <div style="overflow-x:auto;">
-              <table class="tbl" style="width:100%;border-collapse:collapse;">
-                <thead>
-                  <tr>
-                    <th style="text-align:right;padding:10px;">الطالب</th>
-                    <th style="text-align:right;padding:10px;">الدخول</th>
-                    <th style="text-align:right;padding:10px;">التقدم</th>
-                    <th style="text-align:right;padding:10px;">الحالة</th>
-                    <th style="text-align:left;padding:10px;">إجراءات</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${filtered.map(s => `
-                    <tr style="border-top:1px solid var(--border);">
-                      <td style="padding:10px;">
-                        <div style="font-weight:800;">${esc(s.name)}</div>
-                        <div style="font-size:12px;color:var(--muted);" dir="ltr">${esc(s.email)}</div>
-                      </td>
-                      <td style="padding:10px;font-size:12.5px;">${s.isGoogle ? 'Google' : 'بريد إلكتروني'}</td>
-                      <td style="padding:10px;font-size:12.5px;">${s.completedCount || 0} كورس · ${s.lessonsCount || 0} درس</td>
-                      <td style="padding:10px;">
-                        <span style="font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:${s.disabled ? 'rgba(220,38,38,0.12);color:#DC2626' : 'rgba(16,185,129,0.12);color:#059669'};">${s.disabled ? 'معطّل' : 'نشط'}</span>
-                      </td>
-                      <td style="padding:10px;text-align:left;white-space:nowrap;">
-                        <button class="btn-sm" data-st-reset="${esc(s.id)}" data-st-name="${esc(s.name)}">تعيين كلمة مرور</button>
-                        <button class="btn-sm" data-st-toggle="${esc(s.id)}" data-st-dis="${s.disabled ? '0' : '1'}">${s.disabled ? 'تفعيل' : 'تعطيل'}</button>
-                        ${currentUser && currentUser.role === 'owner' ? `<button class="btn-sm danger" data-st-del="${esc(s.id)}">حذف</button>` : ''}
-                      </td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          `}
-        </div>
+        ${!filtered.length ? `
+          <div class="card" style="padding:36px;text-align:center;color:var(--text-muted);">
+            ${listAll.length ? 'لا توجد نتائج مطابقة للبحث.' : 'لا يوجد طلاب مسجّلون بعد.'}
+          </div>
+        ` : `
+          <div class="st-cards-grid">
+            ${filtered.map(s => `
+              <div class="st-row-card">
+                <div class="st-ident">
+                  <div class="st-av">${s.avatar ? `<img src="${esc(s.avatar)}" alt="" />` : esc((s.name || 'ط').trim().charAt(0))}</div>
+                  <div style="min-width:0;flex:1;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <span style="font-size:15px;font-weight:900;color:var(--text);">${esc(s.name || 'طالب معمار')}</span>
+                      <span class="st-pill ${s.disabled ? 'disabled' : 'active'}">${s.disabled ? 'معطّل' : 'نشط'}</span>
+                      <span class="st-pill ${s.isGoogle ? 'google' : ''}">${s.isGoogle ? 'Google' : 'بريد إلكتروني'}</span>
+                    </div>
+                    <div style="font-size:13px;color:var(--text-muted);margin-top:2px;word-break:break-all;" dir="ltr">${esc(s.email || '')}</div>
+                    <div class="st-meta-pills">
+                      <span class="st-pill" title="الجهاز">📱 ${esc(s.device_info || 'غير محدد')}</span>
+                      <span class="st-pill" title="الموقع الجغرافي">📍 ${esc(s.geo_location || 'غير محدد')}</span>
+                      <span class="st-pill" title="تاريخ ووقت التسجيل">🕒 ${esc(formatStudentDate(s.created_at))}</span>
+                      <span class="st-pill" title="التقدم">🎓 ${s.completedCount || 0} كورس · ${s.lessonsCount || 0} درس</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="st-actions">
+                  <button class="btn btn-outline btn-sm" data-st-reset="${esc(s.id)}" data-st-name="${esc(s.name)}" type="button">تعيين كلمة مرور</button>
+                  <button class="btn btn-outline btn-sm" data-st-toggle="${esc(s.id)}" data-st-dis="${s.disabled ? '0' : '1'}" data-st-name="${esc(s.name)}" type="button">${s.disabled ? 'تفعيل' : 'تعطيل'}</button>
+                  ${currentUser && currentUser.role === 'owner' ? `<button class="btn btn-danger btn-sm" data-st-del="${esc(s.id)}" data-st-name="${esc(s.name)}" type="button">حذف الحساب</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
       `;
 
       const sInp = document.getElementById('studentSearchInp');
-      if (sInp) sInp.addEventListener('input', e => { studentSearchQ = e.target.value; renderStudents(el); });
+      if (sInp) {
+        sInp.addEventListener('input', e => {
+          studentSearchQ = e.target.value;
+          const pos = sInp.selectionStart;
+          renderStudents(el);
+          const nextInp = document.getElementById('studentSearchInp');
+          if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(pos, pos); }
+        });
+      }
+      const refBtn = document.getElementById('refreshStudentsBtn');
+      if (refBtn) refBtn.addEventListener('click', async () => {
+        if (cloudMode) { await refreshCloudState(); showToast('تم تحديث قائمة الطلاب'); renderView(); }
+      });
       const copyBtn = document.getElementById('copyTempPassBtn');
       if (copyBtn && lastTempPassBanner) copyBtn.addEventListener('click', () => { navigator.clipboard?.writeText(lastTempPassBanner.pass); showToast('تم نسخ كلمة المرور'); });
       const closeBtn = document.getElementById('closeTempPassBtn');
@@ -2900,23 +3005,24 @@
 
       el.querySelectorAll('[data-st-reset]').forEach(b => b.addEventListener('click', async () => {
         const id = b.dataset.stReset, nm = b.dataset.stName;
-        if (!confirm('توليد كلمة مرور مؤقتة جديدة للطالب ' + nm + ' وإبطال جلساته السابقة؟')) return;
+        if (!(await askConfirmModal('إعادة تعيين كلمة المرور', `توليد كلمة مرور مؤقتة جديدة للطالب "${nm}" وإبطال جلساته السابقة؟`, 'نعم، توليد كلمة مرور'))) return;
         if (isPreviewMode()) {
           lastTempPassBanner = { name: nm, pass: 'Mimar' + Math.floor(1000 + Math.random()*9000) };
           showToast('تم توليد كلمة مرور مؤقتة (معاينة)');
           renderStudents(el);
           return;
         }
-        const r = await apiPost({ action: 'reset_student_password', id });
+        const r = await apiPost('/api/admin', { action: 'reset_student_password', id });
         if (r && r.ok && r.tempPassword) {
           lastTempPassBanner = { name: nm, pass: r.tempPassword };
           showToast('تم إعادة تعيين كلمة المرور');
           renderStudents(el);
-        }
+        } else { showToast((r && r.error) || 'تعذر إعادة التعيين'); }
       }));
 
       el.querySelectorAll('[data-st-toggle]').forEach(b => b.addEventListener('click', async () => {
-        const id = b.dataset.stToggle, disabled = b.dataset.stDis === '1';
+        const id = b.dataset.stToggle, disabled = b.dataset.stDis === '1', nm = b.dataset.stName;
+        if (!(await askConfirmModal(disabled ? 'تعطيل حساب طالب' : 'تفعيل حساب طالب', `${disabled ? 'تعطيل' : 'تفعيل'} حساب الطالب "${nm}"؟`, disabled ? 'تأكيد التعطيل' : 'تأكيد التفعيل'))) return;
         if (isPreviewMode()) {
           const item = studentsState.find(x => x.id === id);
           if (item) item.disabled = disabled;
@@ -2924,21 +3030,23 @@
           renderStudents(el);
           return;
         }
-        const r = await apiPost({ action: 'toggle_student_disabled', id, disabled });
+        const r = await apiPost('/api/admin', { action: 'toggle_student_disabled', id, disabled });
         if (r && r.ok) { await refreshCloudState(); showToast(disabled ? 'تم تعطيل الحساب' : 'تم تفعيل الحساب'); renderView(); }
+        else { showToast((r && r.error) || 'تعذر تنفيذ الإجراء'); }
       }));
 
       el.querySelectorAll('[data-st-del]').forEach(b => b.addEventListener('click', async () => {
-        const id = b.dataset.stDel;
-        if (!confirm('حذف حساب الطالب نهائياً؟')) return;
+        const id = b.dataset.stDel, nm = b.dataset.stName;
+        if (!(await askConfirmModal('حذف حساب طالب نهائياً', `هل أنت متأكد من حذف حساب "${nm}" وجميع بيانات تقدمه؟ لا يمكن التراجع عن هذا الإجراء.`, 'حذف نهائي'))) return;
         if (isPreviewMode()) {
           studentsState = studentsState.filter(x => x.id !== id);
           showToast('تم حذف الطالب');
           renderStudents(el);
           return;
         }
-        const r = await apiPost({ action: 'delete_student', id });
-        if (r && r.ok) { await refreshCloudState(); showToast('تم حذف الطالب'); renderView(); }
+        const r = await apiPost('/api/admin', { action: 'delete_student', id });
+        if (r && r.ok) { await refreshCloudState(); showToast('تم حذف حساب الطالب'); renderView(); }
+        else { showToast((r && r.error) || 'تعذر حذف الحساب'); }
       }));
     }
 
@@ -3060,7 +3168,7 @@
     }));
     el.querySelectorAll('[data-del-adm]').forEach(b => b.addEventListener('click', async () => {
       const id = b.dataset.delAdm;
-      if (!confirm('حذف هذا المشرف نهائياً؟')) return;
+      if (!(await askConfirmModal('حذف مشرف', 'هل أنت متأكد من حذف هذا المشرف نهائياً وسحب صلاحياته؟'))) return;
       if (cloudMode) {
         await apiPost('/api/admin', { action: 'delete_admin', id });
         await refreshCloudState();
@@ -3165,5 +3273,20 @@
   }, { passive: false });
 })();
 </script>
+
+<div class="confirm-overlay" id="confirmDeleteOverlay" role="dialog" aria-modal="true">
+  <div class="confirm-box">
+    <div class="confirm-ico">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+    </div>
+    <div class="confirm-title" id="confirmModalTitle">تأكيد الحذف</div>
+    <div class="confirm-msg" id="confirmModalMsg">هل أنت متأكد من المتابعة؟ لا يمكن التراجع عن هذا الإجراء.</div>
+    <div class="confirm-acts">
+      <button type="button" class="btn btn-outline" id="confirmModalCancel">إلغاء</button>
+      <button type="button" class="btn btn-danger" id="confirmModalOk">تأكيد الحذف</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

@@ -133,7 +133,11 @@ export async function onRequestGet({ request, env }) {
       try {
         let stRows;
         try {
-          stRows = await sbFetch(env, 'student_users?select=id,name,email,avatar,google_sub,disabled,created_at,updated_at,progress&order=created_at.desc&limit=200');
+          try {
+            stRows = await sbFetch(env, 'student_users?select=id,name,email,avatar,google_sub,disabled,device_info,geo_location,created_at,updated_at,progress&order=created_at.desc&limit=200');
+          } catch {
+            stRows = await sbFetch(env, 'student_users?select=id,name,email,avatar,google_sub,disabled,created_at,updated_at,progress&order=created_at.desc&limit=200');
+          }
         } catch {
           stRows = await sbFetch(env, 'student_users?select=id,name,email,avatar,google_sub,created_at,updated_at,progress&order=created_at.desc&limit=200');
         }
@@ -144,6 +148,8 @@ export async function onRequestGet({ request, env }) {
           avatar: s.avatar || '',
           isGoogle: Boolean(s.google_sub),
           disabled: Boolean(s.disabled),
+          device_info: s.device_info || '',
+          geo_location: s.geo_location || '',
           created_at: s.created_at,
           updated_at: s.updated_at,
           completedCount: Array.isArray(s.progress?.completed) ? s.progress.completed.length : 0,
