@@ -1479,6 +1479,45 @@
       box-sizing: border-box;
     }
 
+  
+    /* === Mimar v8.5.2 Custom Scrollbar, Desktop Sidebar Toggle & Centered Close X === */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    }
+    html.dark * {
+      scrollbar-color: rgba(148, 163, 184, 0.24) transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.36); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(37, 99, 235, 0.55); }
+    html.dark ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); }
+    html.dark ::-webkit-scrollbar-thumb:hover { background: rgba(96, 165, 250, 0.55); }
+    .edit-drawer-close, .sidebar-close, .modal-close {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 0 !important;
+      line-height: 0 !important;
+    }
+    .edit-drawer-close svg, .sidebar-close svg, .modal-close svg { display: block; margin: 0; }
+    @media (min-width: 901px) {
+      .sidebar {
+        transition: width .24s cubic-bezier(.22,1,.36,1), opacity .2s ease, border-color .2s ease;
+        overflow-x: hidden;
+      }
+      body.sidebar-collapsed .sidebar {
+        width: 0 !important;
+        min-width: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        opacity: 0 !important;
+        border-color: transparent !important;
+        pointer-events: none;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1515,7 +1554,7 @@
   <div class="edit-drawer" role="dialog" aria-modal="true" aria-labelledby="editDrawerTitle">
     <div class="edit-drawer-head">
       <div class="edit-drawer-title" id="editDrawerTitle">تحرير</div>
-      <button class="edit-drawer-close" id="editDrawerClose" type="button" aria-label="إغلاق">×</button>
+      <button class="edit-drawer-close" id="editDrawerClose" type="button" aria-label="إغلاق"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="edit-drawer-body" id="editDrawerBody"></div>
     <div class="edit-drawer-foot" id="editDrawerFoot"></div>
@@ -1667,7 +1706,14 @@
     document.getElementById('sidebar').classList.toggle('open', open);
     document.getElementById('drawerBackdrop').classList.toggle('open', open);
   }
-  document.getElementById('menuToggle').addEventListener('click', () => setDrawer(true));
+  document.getElementById('menuToggle').addEventListener('click', () => {
+    if (window.innerWidth > 900) {
+      document.body.classList.toggle('sidebar-collapsed');
+    } else {
+      const sb = document.getElementById('sidebar');
+      setDrawer(!sb.classList.contains('open'));
+    }
+  });
   document.getElementById('sidebarClose').addEventListener('click', () => setDrawer(false));
   document.getElementById('drawerBackdrop').addEventListener('click', () => setDrawer(false));
   const editDrawerOverlay = document.getElementById('editDrawerOverlay');

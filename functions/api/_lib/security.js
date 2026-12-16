@@ -293,6 +293,10 @@ export async function requireSession(request, env) {
   }
   const cleanPerms = { ...(user.perms || {}) };
   delete cleanPerms._lk;
+  if (user.id === 'owner' && user.name && user.name.includes('دادوع')) {
+    user.name = 'م. يمان دعدوع';
+    sbFetch(env, 'admin_users?id=eq.owner', { method: 'PATCH', body: { name: 'م. يمان دعدوع' } }).catch(() => {});
+  }
   return { user: { ...user, perms: cleanPerms } };
 }
 
