@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mimar-v8.6';
+const CACHE_NAME = 'mimar-v8.6.1';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(
