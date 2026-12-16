@@ -1793,6 +1793,7 @@
     /* Search Overlay */
     /* ========== STUDENT ACCOUNTS, GOOGLE SIGN-IN & CLOUD PROGRESS SYNC ========== */
     let currentStudent = null;
+    let studentSessionReady = false;
     let studentGoogleClientId = '';
     let studentSyncTimer = null;
     let studentSyncState = 'idle';
@@ -2149,23 +2150,29 @@
       }
       try {
         const res = await fetch('/api/student', { credentials: 'same-origin' });
-        if (!res.ok) return;
-        const data = await res.json().catch(() => ({}));
-        if (data && data.googleClientId) studentGoogleClientId = data.googleClientId;
-        if (data && data.authenticated && data.student) {
-          currentStudent = data.student;
-          studentSyncState = 'synced';
-          updateStudentTopbarBtn();
-          const hadLocalExtra = mergeCloudProgress(data.progress);
-          if (hadLocalExtra) pushStudentProgressNow(true);
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data && data.googleClientId) studentGoogleClientId = data.googleClientId;
+          if (data && data.authenticated && data.student) {
+            currentStudent = data.student;
+            studentSyncState = 'synced';
+            updateStudentTopbarBtn();
+            const hadLocalExtra = mergeCloudProgress(data.progress);
+            if (hadLocalExtra) pushStudentProgressNow(true);
+          } else {
+            updateStudentTopbarBtn();
+          }
         } else {
           updateStudentTopbarBtn();
         }
       } catch {
         updateStudentTopbarBtn();
+      } finally {
+        studentSessionReady = true;
+        if (state.tab === 'home' || state.tab === 'profile' || state.activeCourseId) render();
       }
     }
-    setTimeout(initStudentSession, 120);
+    initStudentSession();
 
     const searchOverlay = document.getElementById('searchOverlay');
     const smartSearchInput = document.getElementById('smartSearchInput');
@@ -2414,7 +2421,7 @@
             </section>
           </div>
         `;
-      } else {
+      } else if (studentSessionReady) {
         loggedInProgressHtml = `
           <section class="glass-login-card">
             <div>
@@ -3211,7 +3218,7 @@
         });
       } catch {}
       currentStudent = null;
-      updateStudentUI();
+      updateStudentTopbarBtn();
       render();
       showToast('تم تسجيل الخروج من جميع الأجهزة');
     };
@@ -3226,7 +3233,7 @@
         });
         if (res.ok) {
           currentStudent = null;
-          updateStudentUI();
+          updateStudentTopbarBtn();
           switchTab('home');
           showToast('تم حذف الحساب نهائياً');
         } else {
