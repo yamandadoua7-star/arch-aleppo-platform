@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /admin.html
 Disallow: /api/
 
-Sitemap: https://arch-aleppo-platform.pages.dev/sitemap.xml
+Sitemap: https://mimar-arch.pages.dev/sitemap.xml
