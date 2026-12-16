@@ -306,6 +306,55 @@ export async function onRequestPost({ request, env }) {
       return jsonRes({ ok: true }, 200);
     }
 
+    if (action === 'toggle_student_disabled') {
+      if (user.role !== 'owner' && !hasPerm(user, 'team')) return jsonRes({ error: 'صلاحية غير كافية' }, 403);
+      const id = cleanText(body.id, 60);
+      const disabled = Boolean(body.disabled);
+      if (!id) return jsonRes({ error: 'معرف الطالب غير صالح' }, 400);
+      let nextTv = 2;
+      try {
+        const cur = await sbFetch(env, `student_users?id=eq.${encodeURIComponent(id)}&select=token_version`);
+        if (Array.isArray(cur) && cur[0]) nextTv = Number(cur[0].token_version || 1) + 1;
+      } catch {}
+      await sbFetch(env, `student_users?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: { disabled, token_version: nextTv, updated_at: new Date().toISOString() }
+      });
+      await addAudit(env, user, disabled ? 'تعطيل حساب طالب' : 'تفعيل حساب طالب', id);
+      return jsonRes({ ok: true }, 200);
+    }
+
+    if (action === 'reset_student_password') {
+      if (user.role !== 'owner' && !hasPerm(user, 'team')) return jsonRes({ error: 'صلاحية غير كافية' }, 403);
+      const id = cleanText(body.id, 60);
+      if (!id) return jsonRes({ error: 'معرف الطالب غير صالح' }, 400);
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+      const rnd = new Uint8Array(10);
+      crypto.getRandomValues(rnd);
+      const tempPassword = [...rnd].map(b => chars[b % chars.length]).join('');
+      const { hash, salt } = await hashSecret(tempPassword);
+      let nextTv = 2;
+      try {
+        const cur = await sbFetch(env, `student_users?id=eq.${encodeURIComponent(id)}&select=token_version`);
+        if (Array.isArray(cur) && cur[0]) nextTv = Number(cur[0].token_version || 1) + 1;
+      } catch {}
+      await sbFetch(env, `student_users?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: { pass_hash: hash, pass_salt: salt, token_version: nextTv, updated_at: new Date().toISOString() }
+      });
+      await addAudit(env, user, 'إعادة تعيين كلمة مرور طالب', id);
+      return jsonRes({ ok: true, tempPassword }, 200);
+    }
+
+    if (action === 'delete_student') {
+      if (user.role !== 'owner') return jsonRes({ error: 'هذه الصلاحية للمالك فقط' }, 403);
+      const id = cleanText(body.id, 60);
+      if (!id) return jsonRes({ error: 'معرف الطالب غير صالح' }, 400);
+      await sbFetch(env, `student_users?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await addAudit(env, user, 'حذف حساب طالب', id);
+      return jsonRes({ ok: true }, 200);
+    }
+
     if (action === 'change_owner_password') {
       if (user.role !== 'owner') return jsonRes({ error: 'هذا الإجراء للمالك فقط' }, 403);
       const oldP = normalizeCode(body.oldPass || '', false);

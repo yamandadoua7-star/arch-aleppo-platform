@@ -167,7 +167,7 @@ export function getEnvConfig(env) {
   const url = (env.SUPABASE_URL || '').replace(/\/+$/, '');
   const key = env.SUPABASE_SERVICE_ROLE_KEY || '';
   const secret = env.SESSION_SECRET || '';
-  const ownerInit = env.OWNER_INITIAL_PASS || '2026';
+  const ownerInit = env.OWNER_INITIAL_PASS || '';
   return { url, key, secret, sessionSecret: secret, ownerInit, configured: Boolean(url && key && secret) };
 }
 

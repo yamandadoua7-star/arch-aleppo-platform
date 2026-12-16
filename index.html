@@ -1639,6 +1639,11 @@
 
     function isSvgKey(key) { return (key || '').toLowerCase().endsWith('.svg'); }
 
+    function safeUrl(u) {
+      const s = String(u || '').trim();
+      if (/^https?:\/\//i.test(s)) return esc(s);
+      return '#';
+    }
     function esc(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
@@ -1647,7 +1652,7 @@
     function renderRichText(str) {
       const safe = esc(str);
       return safe.replace(/\[\[([^|\]]+)\|\|(https?:\/\/[^\]]+)\]\]/g, (_, lbl, url) => {
-        return `<a class="inline-pill-link" href="${url}" target="_blank" rel="noopener">${lbl} ↗</a>`;
+        return `<a class="inline-pill-link" href="${safeUrl(url)}" target="_blank" rel="noopener">${lbl} ↗</a>`;
       });
     }
 
@@ -1655,7 +1660,7 @@
     function renderCourseDesc(course) {
       let safe = esc(course.desc || '');
       if (course.extraLink && course.extraLink.url) {
-        const linkHtml = `<a class="inline-pill-link" href="${esc(course.extraLink.url)}" target="_blank" rel="noopener">${esc(course.extraLink.label || 'اضغط هنا')} ↗</a>`;
+        const linkHtml = `<a class="inline-pill-link" href="${safeUrl(course.extraLink.url)}" target="_blank" rel="noopener">${esc(course.extraLink.label || 'اضغط هنا')} ↗</a>`;
         if (safe.includes('اضغط هنا')) {
           safe = safe.replace('اضغط هنا', linkHtml);
         } else {
@@ -2200,12 +2205,12 @@
       }
       if (matchedAi.length) {
         html += `<div><div class="search-group-title">أدوات الذكاء (${matchedAi.length})</div><div style="display:flex;flex-direction:column;gap:8px;">
-          ${matchedAi.slice(0, 5).map(a => `<a class="search-hit" href="${esc(a.url)}" target="_blank" rel="noopener"><div class="search-hit-thumb ${isSvgKey(a.imgKey) ? 'svg-fit' : ''}"><img loading="lazy" decoding="async" src="${getImgSrc(a.imgKey)}" alt="" /></div><div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:800;">${esc(a.title)}</div><div style="font-size:12px;color:var(--text-muted);">${esc(a.category)}</div></div><span style="color:var(--primary);font-size:12.5px;font-weight:700;">فتح ↗</span></a>`).join('')}
+          ${matchedAi.slice(0, 5).map(a => `<a class="search-hit" href="${safeUrl(a.url)}" target="_blank" rel="noopener"><div class="search-hit-thumb ${isSvgKey(a.imgKey) ? 'svg-fit' : ''}"><img loading="lazy" decoding="async" src="${getImgSrc(a.imgKey)}" alt="" /></div><div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:800;">${esc(a.title)}</div><div style="font-size:12px;color:var(--text-muted);">${esc(a.category)}</div></div><span style="color:var(--primary);font-size:12.5px;font-weight:700;">فتح ↗</span></a>`).join('')}
         </div></div>`;
       }
       if (matchedCh.length) {
         html += `<div><div class="search-group-title">القنوات والمراجع (${matchedCh.length})</div><div style="display:flex;flex-direction:column;gap:8px;">
-          ${matchedCh.slice(0, 5).map(ch => `<a class="search-hit" href="${esc(ch.url)}" target="_blank" rel="noopener"><div class="search-hit-thumb ${isSvgKey(ch.imgKey) ? 'svg-fit' : ''}"><img loading="lazy" decoding="async" src="${getImgSrc(ch.imgKey)}" alt="" /></div><div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:800;">${esc(ch.title)}</div><div style="font-size:12px;color:var(--text-muted);">${esc(ch.type)}</div></div><span style="color:var(--primary);font-size:12.5px;font-weight:700;">زيارة ↗</span></a>`).join('')}
+          ${matchedCh.slice(0, 5).map(ch => `<a class="search-hit" href="${safeUrl(ch.url)}" target="_blank" rel="noopener"><div class="search-hit-thumb ${isSvgKey(ch.imgKey) ? 'svg-fit' : ''}"><img loading="lazy" decoding="async" src="${getImgSrc(ch.imgKey)}" alt="" /></div><div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:800;">${esc(ch.title)}</div><div style="font-size:12px;color:var(--text-muted);">${esc(ch.type)}</div></div><span style="color:var(--primary);font-size:12.5px;font-weight:700;">زيارة ↗</span></a>`).join('')}
         </div></div>`;
       }
       searchResultsBody.innerHTML = html;
@@ -2801,7 +2806,7 @@
                 يمنع يوتيوب تشغيل الفيديوهات المدمجة داخل نوافذ المعاينة المؤقتة (Error 153). فور رفع حزمة الموقع على استضافتك المجانية (مثل Cloudflare Pages) يعمل المشغل هنا تلقائياً وتُجلب كافة دروس القائمة كاملةً.
               </div>
               <div class="stage-btn-row">
-                <a class="btn-white" href="${esc(course.url)}" target="_blank" rel="noopener">مشاهدة القائمة الآن ▷</a>
+                <a class="btn-white" href="${safeUrl(course.url)}" target="_blank" rel="noopener">مشاهدة القائمة الآن ▷</a>
                 <button class="btn-glass" onclick="tryForceEmbed()">تجربة المشغل المدمج</button>
               </div>
             </div>
@@ -2818,7 +2823,7 @@
               <div style="font-size:19px;font-weight:800;">${esc(course.title)}</div>
               <div class="stage-fallback-note">${isLoadingLessons ? 'جاري تحليل القناة وتصنيف فيديوهاتها تلقائياً إلى قوائم تشغيل...' : 'تُحلَّل هذه القناة وتُصنَّف فيديوهاتها تلقائياً إلى قوائم تشغيل منظمة داخل التطبيق.'}</div>
               <div class="stage-btn-row">
-                <a class="btn-white" href="${esc(course.url)}" target="_blank" rel="noopener">فتح القناة على يوتيوب ↗</a>
+                <a class="btn-white" href="${safeUrl(course.url)}" target="_blank" rel="noopener">فتح القناة على يوتيوب ↗</a>
               </div>
             </div>
           `;
@@ -2833,7 +2838,7 @@
               <div style="font-size:19px;font-weight:800;">${esc(course.title)}</div>
               <div class="stage-fallback-note">يعمل مشغل الفيديو المدمج تلقائياً على رابط موقعك الرسمي (HTTPS). يمكنك المشاهدة الآن مباشرة أو تجربة المشغل.</div>
               <div class="stage-btn-row">
-                <a class="btn-white" href="${esc(course.url)}" target="_blank" rel="noopener">مشاهدة الفيديو الآن ▷</a>
+                <a class="btn-white" href="${safeUrl(course.url)}" target="_blank" rel="noopener">مشاهدة الفيديو الآن ▷</a>
                 <button class="btn-glass" onclick="tryForceEmbed()">تجربة المشغل المدمج</button>
               </div>
             </div>
@@ -2845,7 +2850,7 @@
             <div style="font-size:19px;font-weight:800;">${esc(course.title)}</div>
             <div class="stage-fallback-note">${esc(course.desc)}</div>
             <div class="stage-btn-row">
-              <a class="btn-white" href="${esc(course.url)}" target="_blank" rel="noopener">فتح القناة / المصدر ↗</a>
+              <a class="btn-white" href="${safeUrl(course.url)}" target="_blank" rel="noopener">فتح القناة / المصدر ↗</a>
             </div>
           </div>
         `;
@@ -2859,7 +2864,7 @@
         tabBodyHtml = `
           <p style="font-size:14.5px;color:var(--text-secondary);line-height:1.8;margin-bottom:14px;">${renderCourseDesc(course)}</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <a class="btn-secondary" href="${esc(course.url)}" target="_blank" rel="noopener">فتح القائمة الكاملة على المصدر ↗</a>
+            <a class="btn-secondary" href="${safeUrl(course.url)}" target="_blank" rel="noopener">فتح القائمة الكاملة على المصدر ↗</a>
             ${prog ? `<button class="btn-secondary" onclick="openRoadmapModal('${esc(prog.id)}')">عرض خريطة التعلم</button>` : ''}
           </div>
         `;
@@ -2908,7 +2913,7 @@
           <div style="padding:20px;font-size:13.5px;color:var(--text-secondary);line-height:1.75;">
             <strong>قائمة دروس كاملة تلقائية:</strong> عند تشغيل الموقع على استضافتك المجانية (Cloudflare Pages) تُجلب جميع دروس هذه القائمة تلقائياً بأسمائها الأصلية الكاملة بدون أي نقص، ويمكنك أيضاً تنظيمها يدوياً إلى أقسام من لوحة التحكم.
             <div style="margin-top:12px;">
-              <a class="btn-primary-sm" href="${esc(course.url)}" target="_blank" rel="noopener">عرض كافة الدروس على يوتيوب ↗</a>
+              <a class="btn-primary-sm" href="${safeUrl(course.url)}" target="_blank" rel="noopener">عرض كافة الدروس على يوتيوب ↗</a>
             </div>
           </div>
         `;
@@ -2936,7 +2941,7 @@
             ` : ''}
             ${course.filesUrl ? `
               <div style="padding:12px 18px 0;">
-                <a class="files-dl-btn" href="${esc(course.filesUrl)}" target="_blank" rel="noopener">📂 ملفات التطبيق والمشروع التطبيقي ↗</a>
+                <a class="files-dl-btn" href="${safeUrl(course.filesUrl)}" target="_blank" rel="noopener">📂 ملفات التطبيق والمشروع التطبيقي ↗</a>
               </div>
             ` : ''}
             <div class="player-controls-bar">
@@ -3004,7 +3009,7 @@
               <button class="btn-ghost-icon ${isSaved ? 'saved' : ''}" onclick="toggleSave('${esc(t.id)}')" title="حفظ">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
               </button>
-              <a class="btn-primary-sm" href="${esc(t.url)}" target="_blank" rel="noopener">فتح الأداة ↗</a>
+              <a class="btn-primary-sm" href="${safeUrl(t.url)}" target="_blank" rel="noopener">فتح الأداة ↗</a>
             </div>
           </article>
         `;
@@ -3027,7 +3032,7 @@
               <button class="btn-ghost-icon ${isSaved ? 'saved' : ''}" onclick="toggleSave('${esc(ch.id)}')" title="حفظ">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
               </button>
-              <a class="btn-primary-sm" href="${esc(ch.url)}" target="_blank" rel="noopener">زيارة ↗</a>
+              <a class="btn-primary-sm" href="${safeUrl(ch.url)}" target="_blank" rel="noopener">زيارة ↗</a>
             </div>
           </article>
         `;
@@ -3709,7 +3714,7 @@
             <p style="font-size:13.5px;color:var(--text-secondary);line-height:1.6;flex:1;">${it.desc || ''}</p>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">
               <span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--success-soft);color:var(--success);">${it.badge || 'مجاني'}</span>
-              <a href="${it.url}" target="_blank" rel="noopener" style="padding:8px 16px;border-radius:10px;background:var(--primary);color:#fff;font-size:13px;font-weight:700;text-decoration:none;">فتح / تحميل ↗</a>
+              <a href="${safeUrl(it.url)}" target="_blank" rel="noopener" style="padding:8px 16px;border-radius:10px;background:var(--primary);color:#fff;font-size:13px;font-weight:700;text-decoration:none;">فتح / تحميل ↗</a>
             </div>
           </div>
         `).join('') : '<div style="grid-column:1/-1;text-align:center;padding:36px;color:var(--text-muted);">لا توجد عناصر مضافة في هذا القسم بعد — يمكنك إضافتها من لوحة الإدارة.</div>'}
